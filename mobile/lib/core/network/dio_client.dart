@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'demo_preview_data.dart';
 import 'storage_service.dart';
 
 class ApiException implements Exception {
@@ -14,13 +15,15 @@ class ApiException implements Exception {
 
 class DioClient {
   final StorageService storage;
+  final DemoPreviewService demoPreview = DemoPreviewService();
   late final Dio dio;
+  bool isDemoOfflineMode = false;
 
   DioClient(this.storage) {
     dio = Dio(
       BaseOptions(
-        connectTimeout: const Duration(seconds: 12),
-        receiveTimeout: const Duration(seconds: 15),
+        connectTimeout: const Duration(seconds: 6),
+        receiveTimeout: const Duration(seconds: 12),
         headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
       ),
     );
@@ -28,6 +31,10 @@ class DioClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          if (isDemoOfflineMode && options.path != '/auth/login' && options.path != '/auth/register') {
+            handler.resolve(demoPreview.handle(options));
+            return;
+          }
           options.baseUrl = await storage.getApiBaseUrl();
           final token = await storage.getToken();
           if (token != null && token.isNotEmpty) {
@@ -58,7 +65,7 @@ class DioClient {
           error.type == DioExceptionType.connectionError ||
           error.type == DioExceptionType.receiveTimeout) {
         return ApiException(
-          'Unable to reach Car Adda server. Verify the backend is running and check Settings > API Server URL.',
+          'Unable to reach Car Adda server. Use Demo Account (demo@caradda.pk / Demo@12345) for offline design preview or check Settings > API Server URL.',
           code: 'NETWORK_UNREACHABLE',
         );
       }

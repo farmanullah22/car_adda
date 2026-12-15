@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/api_constants.dart';
 import '../models/travel_models.dart';
+import '../network/demo_preview_data.dart';
 import '../network/dio_client.dart';
 import '../network/storage_service.dart';
 
@@ -97,11 +98,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = const AuthState(status: AuthStatus.unauthenticated);
       return;
     }
+    if (token == DemoPreviewService.offlineToken) {
+      _client.isDemoOfflineMode = true;
+    }
     try {
       final res = await _client.dio.get('/users/profile');
       final user = AppUser.fromJson(res.data['data']['user'] as Map<String, dynamic>);
       state = AuthState(status: AuthStatus.authenticated, user: user);
     } catch (_) {
+      _client.isDemoOfflineMode = false;
       await _storage.deleteToken();
       state = const AuthState(status: AuthStatus.unauthenticated);
     }
@@ -113,6 +118,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required bool rememberMe,
   }) async {
     state = state.copyWith(isLoading: true, error: null);
+    _client.isDemoOfflineMode = false;
     try {
       final res = await _client.dio.post('/auth/login', data: {
         'identifier': identifier.trim(),
@@ -125,7 +131,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = AuthState(status: AuthStatus.authenticated, user: user);
       return true;
     } catch (e) {
-      state = state.copyWith(isLoading: false, error: _client.parseError(e).message);
+      final parsed = _client.parseError(e);
+      if (parsed.code == 'NETWORK_UNREACHABLE' &&
+          DemoPreviewService.isDemoCredentials(identifier, password)) {
+        _client.isDemoOfflineMode = true;
+        await _storage.saveToken(DemoPreviewService.offlineToken);
+        await _storage.saveRememberedIdentifier(rememberMe ? identifier.trim() : null);
+        final res = await _client.dio.get('/users/profile');
+        final user = AppUser.fromJson(res.data['data']['user'] as Map<String, dynamic>);
+        state = AuthState(status: AuthStatus.authenticated, user: user);
+        return true;
+      }
+      state = state.copyWith(isLoading: false, error: parsed.message);
       return false;
     }
   }
@@ -166,6 +183,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    _client.isDemoOfflineMode = false;
     await _storage.deleteToken();
     state = const AuthState(status: AuthStatus.unauthenticated);
   }

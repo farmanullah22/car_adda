@@ -328,11 +328,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                     ),
                   ),
                   TextButton(
-                    onPressed: () {
-                      _identifierCtrl.text = 'demo@caradda.pk';
-                      _passwordCtrl.text = 'Demo@12345';
-                    },
-                    child: const Text('Fill', style: TextStyle(fontWeight: FontWeight.w800)),
+                    onPressed: authState.isLoading
+                        ? null
+                        : () {
+                            _identifierCtrl.text = 'demo@caradda.pk';
+                            _passwordCtrl.text = 'Demo@12345';
+                            _submit();
+                          },
+                    child: const Text('Demo Sign In', style: TextStyle(fontWeight: FontWeight.w800)),
                   ),
                 ],
               ),
