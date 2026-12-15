@@ -1,0 +1,67 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_constants.dart';
+
+class StorageService {
+  static const _tokenKey = 'car_adda_jwt_token';
+  static const _rememberEmailKey = 'car_adda_remember_identifier';
+  static const _onboardingKey = 'car_adda_onboarding_seen';
+  static const _darkModeKey = 'car_adda_dark_mode';
+  static const _baseUrlKey = 'car_adda_api_base_url';
+
+  final FlutterSecureStorage _secure = const FlutterSecureStorage();
+  SharedPreferences? _prefs;
+
+  Future<SharedPreferences> _getPrefs() async {
+    _prefs ??= await SharedPreferences.getInstance();
+    return _prefs!;
+  }
+
+  Future<void> saveToken(String token) => _secure.write(key: _tokenKey, value: token);
+
+  Future<String?> getToken() => _secure.read(key: _tokenKey);
+
+  Future<void> deleteToken() => _secure.delete(key: _tokenKey);
+
+  Future<void> saveRememberedIdentifier(String? identifier) async {
+    if (identifier == null || identifier.isEmpty) {
+      await _secure.delete(key: _rememberEmailKey);
+    } else {
+      await _secure.write(key: _rememberEmailKey, value: identifier);
+    }
+  }
+
+  Future<String?> getRememberedIdentifier() => _secure.read(key: _rememberEmailKey);
+
+  Future<void> setOnboardingSeen(bool seen) async {
+    final prefs = await _getPrefs();
+    await prefs.setBool(_onboardingKey, seen);
+  }
+
+  Future<bool> isOnboardingSeen() async {
+    final prefs = await _getPrefs();
+    return prefs.getBool(_onboardingKey) ?? false;
+  }
+
+  Future<void> setDarkMode(bool isDark) async {
+    final prefs = await _getPrefs();
+    await prefs.setBool(_darkModeKey, isDark);
+  }
+
+  Future<bool> isDarkMode() async {
+    final prefs = await _getPrefs();
+    return prefs.getBool(_darkModeKey) ?? false;
+  }
+
+  Future<void> setApiBaseUrl(String url) async {
+    final prefs = await _getPrefs();
+    await prefs.setString(_baseUrlKey, url.trim());
+  }
+
+  Future<String> getApiBaseUrl() async {
+    final prefs = await _getPrefs();
+    final saved = prefs.getString(_baseUrlKey);
+    if (saved != null && saved.isNotEmpty) return saved;
+    return ApiConstants.defaultBaseUrl;
+  }
+}
