@@ -31,13 +31,17 @@ void main() {
     expect(en.direction, TextDirection.ltr);
   });
 
-  test('DemoPreviewService supports bus/car preview endpoints', () {
+  test('DemoPreviewService supports Mardan Adda offline demo credentials and management endpoints', () {
+    expect(DemoPreviewService.isDemoCredentials('manager@mardanadda.pk', 'Manager@12345'), isTrue);
+    expect(DemoPreviewService.isDemoCredentials('monshi@mardanadda.pk', 'Monshi@12345'), isTrue);
+    expect(DemoPreviewService.isDemoCredentials('driver@mardanadda.pk', 'Driver@12345'), isTrue);
+
     final service = DemoPreviewService();
     final busesRes = service.handle(RequestOptions(path: '/buses', method: 'GET'));
     expect((busesRes.data['data']['schedules'] as List).isNotEmpty, isTrue);
 
-    final carsRes = service.handle(RequestOptions(path: '/cars', method: 'GET'));
-    expect((carsRes.data['data']['cars'] as List).isNotEmpty, isTrue);
+    final dashRes = service.handle(RequestOptions(path: '/management/dashboard', method: 'GET'));
+    expect(dashRes.data['data']['summary']['activeBuses'] >= 4, isTrue);
   });
 
   testWidgets('LoginScreen renders Mardan Adda Urdu staff login without overflow on 320px and 1280px', (tester) async {

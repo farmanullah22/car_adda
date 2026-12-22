@@ -4,38 +4,135 @@ import 'package:dio/dio.dart';
 /// with the demo credentials while the backend server is unreachable on device.
 class DemoPreviewService {
   static const String offlineToken = 'demo_offline_preview_token';
+  static const String offlineTokenManager = 'demo_offline_manager';
+  static const String offlineTokenMonshi = 'demo_offline_monshi';
+  static const String offlineTokenDriver = 'demo_offline_driver';
 
-  static bool isDemoCredentials(String identifier, String password) {
+  static String? tokenForCredentials(String identifier, String password) {
     final id = identifier.trim().toLowerCase();
-    return (id == 'demo@caradda.pk' || id == '+923001234567') && password == 'Demo@12345';
+    if ((id == 'manager@mardanadda.pk' || id == '+923009876543') && password == 'Manager@12345') {
+      return offlineTokenManager;
+    }
+    if ((id == 'monshi@mardanadda.pk' || id == '+923011122334') && password == 'Monshi@12345') {
+      return offlineTokenMonshi;
+    }
+    if ((id == 'driver@mardanadda.pk' || id == '+923025566778') && password == 'Driver@12345') {
+      return offlineTokenDriver;
+    }
+    return null;
   }
 
-  final Map<String, dynamic> _user = {
-    '_id': 'demo_user_1',
-    'fullName': 'Farman Khan (Demo)',
-    'email': 'demo@caradda.pk',
-    'phone': '+923001234567',
-    'role': 'customer',
-    'city': 'Peshawar',
-    'avatarUrl': '',
-    'cnicLast4': '4821',
-    'savedPaymentMethods': [
-      {
-        '_id': 'pm_1',
-        'type': 'cash_counter',
-        'label': 'Cash at Terminal / Pickup',
-        'maskedIdentifier': 'Pay in PKR',
-        'isDefault': true,
+  static bool isDemoCredentials(String identifier, String password) {
+    return tokenForCredentials(identifier, password) != null;
+  }
+
+  static bool isOfflineToken(String token) {
+    return token == offlineToken ||
+        token == offlineTokenManager ||
+        token == offlineTokenMonshi ||
+        token == offlineTokenDriver;
+  }
+
+  String _activeRole = 'manager';
+
+  void setRoleFromToken(String token) {
+    if (token == offlineTokenMonshi) {
+      _activeRole = 'monshi';
+    } else if (token == offlineTokenDriver) {
+      _activeRole = 'driver';
+    } else {
+      _activeRole = 'manager';
+    }
+  }
+
+  final List<Map<String, dynamic>> _staff = [
+    {
+      '_id': 'staff_manager_1',
+      'fullName': 'حاجی فارمان اللہ (منیجر)',
+      'email': 'manager@mardanadda.pk',
+      'phone': '+923009876543',
+      'role': 'manager',
+      'city': 'Mardan',
+      'licenseNumber': '',
+      'isActive': true,
+    },
+    {
+      '_id': 'staff_monshi_1',
+      'fullName': 'بلال احمد (منشی)',
+      'email': 'monshi@mardanadda.pk',
+      'phone': '+923011122334',
+      'role': 'monshi',
+      'city': 'Mardan',
+      'licenseNumber': '',
+      'isActive': true,
+    },
+    {
+      '_id': 'staff_driver_1',
+      'fullName': 'گل رحمان (ڈرائیور)',
+      'email': 'driver@mardanadda.pk',
+      'phone': '+923025566778',
+      'role': 'driver',
+      'city': 'Mardan',
+      'licenseNumber': 'KPK-MRD-77421',
+      'assignedVehicle': 'PES-SLP-2026',
+      'isActive': true,
+    },
+    {
+      '_id': 'staff_driver_2',
+      'fullName': 'کامران خان (ڈرائیور)',
+      'email': 'driver2@mardanadda.pk',
+      'phone': '+923034455667',
+      'role': 'driver',
+      'city': 'Mardan',
+      'licenseNumber': 'KPK-MRD-88109',
+      'assignedVehicle': 'SWT-STD-5510',
+      'isActive': true,
+    },
+  ];
+
+  Map<String, dynamic> get _user {
+    final role = _activeRole;
+    return _staff.firstWhere(
+      (u) => u['role'] == role,
+      orElse: () => _staff.first,
+    );
+  }
+
+  final List<Map<String, dynamic>> _expenses = [
+    {
+      '_id': 'exp_1',
+      'driver': {'_id': 'staff_driver_1', 'fullName': 'گل رحمان (ڈرائیور)', 'phone': '+923025566778'},
+      'schedule': {
+        '_id': 'sched_1',
+        'route': {'originCity': 'Mardan', 'destinationCity': 'Peshawar'},
+        'bus': {'registrationNumber': 'PES-SLP-2026'},
       },
-      {
-        '_id': 'pm_2',
-        'type': 'easypaisa',
-        'label': 'Easypaisa Wallet',
-        'maskedIdentifier': '0300-***4567',
-        'isDefault': false,
+      'vehicleLabel': 'PES-SLP-2026',
+      'category': 'fuel',
+      'amountPkr': 8500,
+      'notes': 'ڈیزل مردان پمپ سے بھرایا گیا',
+      'status': 'approved',
+      'createdAt': DateTime.now().subtract(const Duration(hours: 3)).toIso8601String(),
+    },
+    {
+      '_id': 'exp_2',
+      'driver': {'_id': 'staff_driver_1', 'fullName': 'گل رحمان (ڈرائیور)', 'phone': '+923025566778'},
+      'schedule': {
+        '_id': 'sched_1',
+        'route': {'originCity': 'Mardan', 'destinationCity': 'Islamabad'},
+        'bus': {'registrationNumber': 'PES-SLP-2026'},
       },
-    ],
-  };
+      'vehicleLabel': 'PES-SLP-2026',
+      'category': 'toll',
+      'amountPkr': 650,
+      'notes': 'موٹروے ایم ون ٹول ٹیکس',
+      'status': 'pending',
+      'createdAt': DateTime.now().subtract(const Duration(hours: 1)).toIso8601String(),
+    },
+  ];
+
+  final List<Map<String, dynamic>> _closings = [];
+  final Map<String, Map<String, dynamic>> _settlements = {};
 
   late final List<Map<String, dynamic>> _buses = [
     {
@@ -142,67 +239,82 @@ class DemoPreviewService {
       {
         '_id': 'sched_1',
         'bus': _buses[1],
+        'driver': {'_id': 'staff_driver_1', 'fullName': 'گل رحمان (ڈرائیور)', 'phone': '+923025566778'},
+        'queueNumber': 1,
+        'addaCommissionPkr': 300,
+        'status': 'scheduled',
         'route': {
-          '_id': 'route_pes_isb',
-          'originCity': 'Peshawar',
-          'destinationCity': 'Islamabad',
-          'originTerminal': 'Peshawar Ring Road Terminal',
-          'destinationTerminal': 'Faizabad / M-1 Interchange Terminal',
-          'distanceKm': 185,
-          'estimatedDurationMinutes': 150,
+          '_id': 'route_mrd_pes',
+          'originCity': 'Mardan',
+          'destinationCity': 'Peshawar',
+          'originTerminal': 'Mardan General Bus Adda',
+          'destinationTerminal': 'Peshawar Ring Road Terminal',
+          'distanceKm': 65,
+          'estimatedDurationMinutes': 75,
         },
-        'departureTime': atHour(1, 14).toIso8601String(),
-        'arrivalTime': atHour(1, 16).add(const Duration(minutes: 30)).toIso8601String(),
-        'basePricePkr': 1950,
-        'startingPricePkr': 1950,
+        'departureTime': atHour(0, 14).toIso8601String(),
+        'arrivalTime': atHour(0, 15).add(const Duration(minutes: 15)).toIso8601String(),
+        'basePricePkr': 950,
+        'startingPricePkr': 950,
         'taxRate': 0.05,
         'serviceChargePkr': 150,
         'availableSeats': 24,
         'totalSeats': 30,
+        'bookedSeats': 6,
         'isFeatured': true,
       },
       {
         '_id': 'sched_2',
         'bus': _buses[0],
+        'driver': {'_id': 'staff_driver_1', 'fullName': 'گل رحمان (ڈرائیور)', 'phone': '+923025566778'},
+        'queueNumber': 2,
+        'addaCommissionPkr': 500,
+        'status': 'boarding',
         'route': {
-          '_id': 'route_isb_lhr',
-          'originCity': 'Islamabad',
-          'destinationCity': 'Lahore',
-          'originTerminal': 'Faizabad Executive Terminal',
-          'destinationTerminal': 'Thokar Niaz Baig Motorway Terminal',
-          'distanceKm': 375,
-          'estimatedDurationMinutes': 270,
+          '_id': 'route_mrd_isb',
+          'originCity': 'Mardan',
+          'destinationCity': 'Islamabad',
+          'originTerminal': 'Mardan General Bus Adda',
+          'destinationTerminal': 'Faizabad Terminal Islamabad',
+          'distanceKm': 135,
+          'estimatedDurationMinutes': 120,
         },
-        'departureTime': atHour(1, 22).toIso8601String(),
-        'arrivalTime': atHour(2, 2).add(const Duration(minutes: 30)).toIso8601String(),
-        'basePricePkr': 3400,
-        'startingPricePkr': 3400,
+        'departureTime': atHour(0, 16).toIso8601String(),
+        'arrivalTime': atHour(0, 18).toIso8601String(),
+        'basePricePkr': 1450,
+        'startingPricePkr': 1450,
         'taxRate': 0.05,
         'serviceChargePkr': 150,
         'availableSeats': 18,
         'totalSeats': 24,
+        'bookedSeats': 6,
         'isFeatured': true,
       },
       {
         '_id': 'sched_3',
-        'bus': _buses[0],
+        'bus': _buses[3],
+        'driver': {'_id': 'staff_driver_2', 'fullName': 'کامران خان (ڈرائیور)', 'phone': '+923034455667'},
+        'queueNumber': 3,
+        'addaCommissionPkr': 300,
+        'status': 'scheduled',
         'route': {
-          '_id': 'route_pes_lhr',
-          'originCity': 'Peshawar',
-          'destinationCity': 'Lahore',
-          'originTerminal': 'Peshawar Ring Road Terminal',
-          'destinationTerminal': 'Thokar Niaz Baig Motorway Terminal',
-          'distanceKm': 490,
-          'estimatedDurationMinutes': 360,
+          '_id': 'route_mrd_swt',
+          'originCity': 'Mardan',
+          'destinationCity': 'Swat',
+          'originTerminal': 'Mardan General Bus Adda',
+          'destinationTerminal': 'Mingora Swat Terminal',
+          'distanceKm': 115,
+          'estimatedDurationMinutes': 135,
         },
-        'departureTime': atHour(1, 21).toIso8601String(),
-        'arrivalTime': atHour(2, 3).toIso8601String(),
-        'basePricePkr': 4200,
-        'startingPricePkr': 4200,
+        'departureTime': atHour(1, 9).toIso8601String(),
+        'arrivalTime': atHour(1, 11).add(const Duration(minutes: 15)).toIso8601String(),
+        'basePricePkr': 1100,
+        'startingPricePkr': 1100,
         'taxRate': 0.05,
         'serviceChargePkr': 150,
-        'availableSeats': 20,
-        'totalSeats': 24,
+        'availableSeats': 32,
+        'totalSeats': 40,
+        'bookedSeats': 8,
         'isFeatured': true,
       },
       {
@@ -762,6 +874,311 @@ class DemoPreviewService {
         if (n['_id'] == id) n['isRead'] = true;
       }
       return reply(ok({'message': 'Read'}));
+    }
+
+    // Mardan Adda Management Offline Demo Endpoints
+    if (path == '/management/dashboard') {
+      final totalRev = _busBookings
+          .where((b) => b['status'] != 'cancelled')
+          .fold<int>(0, (s, b) => s + ((b['totalPkr'] as num?)?.toInt() ?? 0));
+      final totalExp = _expenses
+          .where((e) => e['status'] != 'rejected')
+          .fold<int>(0, (s, e) => s + ((e['amountPkr'] as num?)?.toInt() ?? 0));
+      final totalComm = _schedules
+          .fold<int>(0, (s, sch) => s + ((sch['addaCommissionPkr'] as num?)?.toInt() ?? 300));
+      return reply(ok({
+        'summary': {
+          'totalRevenuePkr': totalRev,
+          'totalCommissionPkr': totalComm,
+          'totalExpensesPkr': totalExp,
+          'netRevenuePkr': totalRev - totalExp,
+          'activeBuses': _buses.length,
+          'activeCars': _cars.length,
+          'activeRoutes': _schedules.length,
+          'totalSchedules': _schedules.length,
+          'totalBookings': _busBookings.length + _carBookings.length,
+          'pendingExpensesCount': _expenses.where((e) => e['status'] == 'pending').length,
+          'staffCounts': {
+            'manager': _staff.where((u) => u['role'] == 'manager' && u['isActive'] == true).length,
+            'monshi': _staff.where((u) => u['role'] == 'monshi' && u['isActive'] == true).length,
+            'driver': _staff.where((u) => u['role'] == 'driver' && u['isActive'] == true).length,
+          },
+        },
+        'schedules': _schedules,
+        'recentBusBookings': _busBookings,
+        'recentExpenses': _expenses,
+      }));
+    }
+
+    if (path == '/management/staff') {
+      if (method == 'POST' && options.data is Map) {
+        final body = Map<String, dynamic>.from(options.data as Map);
+        final u = {
+          '_id': 'staff_${DateTime.now().millisecondsSinceEpoch}',
+          'fullName': body['fullName'] ?? 'Staff',
+          'email': body['email'] ?? '',
+          'phone': body['phone'] ?? '',
+          'role': body['role'] ?? 'driver',
+          'city': body['city'] ?? 'Mardan',
+          'licenseNumber': body['licenseNumber'] ?? '',
+          'isActive': true,
+        };
+        _staff.insert(0, u);
+        return reply(ok({'user': u}), statusCode: 201);
+      }
+      return reply(ok({'staff': _staff}));
+    }
+
+    if (path.startsWith('/management/staff/') && path.endsWith('/toggle')) {
+      final id = path.split('/')[3];
+      for (final u in _staff) {
+        if (u['_id'] == id) u['isActive'] = !(u['isActive'] == true);
+      }
+      return reply(ok({'message': 'Toggled'}));
+    }
+
+    if (path == '/management/fleet') {
+      final routes = _schedules.map((s) => s['route'] as Map<String, dynamic>).toList();
+      final drivers = _staff.where((u) => u['role'] == 'driver' && u['isActive'] == true).toList();
+      return reply(ok({
+        'buses': _buses,
+        'routes': routes,
+        'cars': _cars,
+        'drivers': drivers,
+      }));
+    }
+
+    if (path == '/management/buses' && method == 'POST') {
+      final body = Map<String, dynamic>.from(options.data as Map);
+      final bus = {
+        '_id': 'bus_${DateTime.now().millisecondsSinceEpoch}',
+        'name': body['name'] ?? 'Mardan Coach',
+        'registrationNumber': body['registrationNumber'] ?? 'MRD-9901',
+        'busType': body['busType'] ?? 'Standard',
+        'layoutType': 'standard_2x2',
+        'totalSeats': body['totalSeats'] ?? 30,
+        'amenities': ['AC', 'Charging'],
+        'primaryImage': 'asset:standard_bus',
+        'images': ['asset:standard_bus'],
+      };
+      _buses.insert(0, bus);
+      return reply(ok({'bus': bus}), statusCode: 201);
+    }
+
+    if (path == '/management/schedules') {
+      if (method == 'POST' && options.data is Map) {
+        final body = Map<String, dynamic>.from(options.data as Map);
+        final bus = _buses.firstWhere((b) => b['_id'] == body['busId'], orElse: () => _buses.first);
+        final route = _schedules
+            .map((s) => s['route'] as Map<String, dynamic>)
+            .firstWhere((r) => r['_id'] == body['routeId'], orElse: () => _schedules.first['route']);
+        final sch = {
+          '_id': 'sched_${DateTime.now().millisecondsSinceEpoch}',
+          'bus': bus,
+          'route': route,
+          'driver': _staff.firstWhere((u) => u['_id'] == body['driverId'], orElse: () => _staff[2]),
+          'queueNumber': _schedules.length + 1,
+          'addaCommissionPkr': body['addaCommissionPkr'] ?? 300,
+          'status': 'scheduled',
+          'departureTime': DateTime.now().add(const Duration(hours: 2)).toIso8601String(),
+          'arrivalTime': DateTime.now().add(const Duration(hours: 4)).toIso8601String(),
+          'basePricePkr': body['basePricePkr'] ?? 1200,
+          'startingPricePkr': body['basePricePkr'] ?? 1200,
+          'availableSeats': bus['totalSeats'] ?? 30,
+          'totalSeats': bus['totalSeats'] ?? 30,
+          'bookedSeats': 0,
+        };
+        _schedules.insert(0, sch);
+        return reply(ok({'schedule': sch}), statusCode: 201);
+      }
+      final q = (query['search'] ?? '').toString().toLowerCase();
+      final statusFilter = (query['status'] ?? 'all').toString();
+      final list = _schedules.where((s) {
+        final matchSt = statusFilter == 'all' || s['status'] == statusFilter;
+        final text = '${s['queueNumber']} ${s['bus']['name']} ${s['bus']['registrationNumber']} ${s['route']['originCity']} ${s['route']['destinationCity']}'.toLowerCase();
+        return matchSt && (q.isEmpty || text.contains(q));
+      }).toList();
+      return reply(ok({'schedules': list}));
+    }
+
+    if (path.startsWith('/management/schedules/') && path.endsWith('/status')) {
+      final id = path.split('/')[3];
+      final status = (options.data as Map)['status']?.toString();
+      for (final s in _schedules) {
+        if (s['_id'] == id && status != null) s['status'] = status;
+      }
+      return reply(ok({'message': 'Updated'}));
+    }
+
+    if (path == '/management/bookings') {
+      return reply(ok({'busBookings': _busBookings, 'carBookings': _carBookings}));
+    }
+
+    if (path.startsWith('/management/bookings/') && path.endsWith('/settle')) {
+      final id = path.split('/')[3];
+      for (final b in _busBookings) {
+        if (b['_id'] == id) {
+          b['paymentStatus'] = 'paid';
+          b['status'] = 'confirmed';
+        }
+      }
+      for (final c in _carBookings) {
+        if (c['_id'] == id) {
+          c['paymentStatus'] = 'paid';
+          c['status'] = 'confirmed';
+        }
+      }
+      return reply(ok({'message': 'Settled'}));
+    }
+
+    if (path == '/management/driver/trips') {
+      return reply(ok({'trips': _schedules}));
+    }
+
+    if (path.startsWith('/management/driver/trips/') && path.endsWith('/manifest')) {
+      return reply(ok({
+        'passengers': [
+          {
+            'bookingId': 'demo_b1',
+            'bookingCode': 'BUS-MRD-101',
+            'seatNumber': '1A',
+            'name': 'طارق محمود',
+            'phone': '+923001119988',
+            'gender': 'Male',
+            'paymentStatus': 'paid',
+            'totalPkr': 950,
+          },
+          {
+            'bookingId': 'demo_b2',
+            'bookingCode': 'BUS-MRD-102',
+            'seatNumber': '2A',
+            'name': 'زاہد خان',
+            'phone': '+923002229988',
+            'gender': 'Male',
+            'paymentStatus': 'pending_counter',
+            'totalPkr': 950,
+          },
+        ],
+        'bookingsCount': 2,
+      }));
+    }
+
+    if (path == '/management/expenses') {
+      if (method == 'POST' && options.data is Map) {
+        final body = Map<String, dynamic>.from(options.data as Map);
+        final exp = {
+          '_id': 'exp_${DateTime.now().millisecondsSinceEpoch}',
+          'driver': _user,
+          'vehicleLabel': body['vehicleLabel'] ?? 'PES-SLP-2026',
+          'category': body['category'] ?? 'fuel',
+          'amountPkr': body['amountPkr'] ?? 1000,
+          'notes': body['notes'] ?? '',
+          'status': 'pending',
+          'createdAt': DateTime.now().toIso8601String(),
+        };
+        _expenses.insert(0, exp);
+        return reply(ok({'expense': exp}), statusCode: 201);
+      }
+      return reply(ok({'expenses': _expenses}));
+    }
+
+    if (path.startsWith('/management/expenses/') && path.endsWith('/status')) {
+      final id = path.split('/')[3];
+      final status = (options.data as Map)['status']?.toString();
+      for (final e in _expenses) {
+        if (e['_id'] == id && status != null) e['status'] = status;
+      }
+      return reply(ok({'message': 'Updated'}));
+    }
+
+    if (path == '/management/roznamcha') {
+      final totalRev = _busBookings
+          .where((b) => b['status'] != 'cancelled' && b['paymentStatus'] == 'paid')
+          .fold<int>(0, (s, b) => s + ((b['totalPkr'] as num?)?.toInt() ?? 0));
+      final approvedExp = _expenses
+          .where((e) => e['status'] == 'approved')
+          .fold<int>(0, (s, e) => s + ((e['amountPkr'] as num?)?.toInt() ?? 0));
+      final comm = _schedules.fold<int>(0, (s, sch) => s + ((sch['addaCommissionPkr'] as num?)?.toInt() ?? 300));
+      final dateKey = DateTime.now().toIso8601String().substring(0, 10);
+      final net = totalRev - approvedExp;
+
+      if (method == 'POST' && options.data is Map) {
+        final body = options.data as Map;
+        final counted = (body['cashCountedPkr'] as num?)?.toInt() ?? 0;
+        final c = {
+          '_id': 'roz_${DateTime.now().millisecondsSinceEpoch}',
+          'dateKey': dateKey,
+          'closedBy': _user,
+          'totalCollectionPkr': totalRev,
+          'addaCommissionPkr': comm,
+          'approvedExpensesPkr': approvedExp,
+          'netCashHandoverPkr': net,
+          'cashCountedPkr': counted,
+          'variancePkr': counted - net,
+          'notes': body['notes'] ?? '',
+          'status': 'submitted',
+          'createdAt': DateTime.now().toIso8601String(),
+        };
+        _closings.insert(0, c);
+        return reply(ok({'closing': c}), statusCode: 201);
+      }
+
+      return reply(ok({
+        'liveSummary': {
+          'dateKey': dateKey,
+          'busRevenuePkr': totalRev,
+          'carRevenuePkr': 0,
+          'totalCollectionPkr': totalRev,
+          'addaCommissionPkr': comm,
+          'approvedExpensesPkr': approvedExp,
+          'netCashHandoverPkr': net,
+          'busBookingsCount': _busBookings.length,
+          'carBookingsCount': _carBookings.length,
+        },
+        'closings': _closings,
+      }));
+    }
+
+    if (path.startsWith('/management/roznamcha/') && path.endsWith('/verify')) {
+      final id = path.split('/')[3];
+      for (final c in _closings) {
+        if (c['_id'] == id) {
+          c['status'] = 'verified';
+          c['verifiedBy'] = _user;
+        }
+      }
+      return reply(ok({'message': 'Verified'}));
+    }
+
+    if (path == '/management/settlements') {
+      if (method == 'POST' && options.data is Map) {
+        final scheduleId = (options.data as Map)['scheduleId']?.toString() ?? '';
+        _settlements[scheduleId] = {'status': 'settled'};
+        return reply(ok({'settlement': {'status': 'settled'}}), statusCode: 201);
+      }
+      final list = _schedules.map((sch) {
+        final id = sch['_id'].toString();
+        final gross = ((sch['bookedSeats'] as num?)?.toInt() ?? 4) * ((sch['basePricePkr'] as num?)?.toInt() ?? 950);
+        final comm = (sch['addaCommissionPkr'] as num?)?.toInt() ?? 300;
+        const exp = 1500;
+        return {
+          '_id': id,
+          'scheduleId': id,
+          'queueNumber': sch['queueNumber'] ?? 1,
+          'departureTime': sch['departureTime'],
+          'scheduleStatus': sch['status'] ?? 'scheduled',
+          'route': sch['route'],
+          'bus': sch['bus'],
+          'driver': sch['driver'] ?? _staff[2],
+          'grossFarePkr': gross,
+          'addaCommissionPkr': comm,
+          'driverExpensesPkr': exp,
+          'netDriverPayoutPkr': gross - comm - exp,
+          'status': _settlements[id]?['status'] ?? 'pending',
+          'notes': '',
+        };
+      }).toList();
+      return reply(ok({'settlements': list}));
     }
 
     return reply(ok({}));

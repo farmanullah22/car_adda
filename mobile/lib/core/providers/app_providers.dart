@@ -129,8 +129,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = const AuthState(status: AuthStatus.unauthenticated);
       return;
     }
-    if (token == DemoPreviewService.offlineToken) {
+    if (DemoPreviewService.isOfflineToken(token)) {
       _client.isDemoOfflineMode = true;
+      _client.demoPreview.setRoleFromToken(token);
     }
     try {
       final res = await _client.dio.get('/users/profile');
@@ -171,10 +172,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
       return true;
     } catch (e) {
       final parsed = _client.parseError(e);
-      if (parsed.code == 'NETWORK_UNREACHABLE' &&
-          DemoPreviewService.isDemoCredentials(identifier, password)) {
+      final offlineToken = DemoPreviewService.tokenForCredentials(identifier, password);
+      if (parsed.code == 'NETWORK_UNREACHABLE' && offlineToken != null) {
         _client.isDemoOfflineMode = true;
-        await _storage.saveToken(DemoPreviewService.offlineToken);
+        _client.demoPreview.setRoleFromToken(offlineToken);
+        await _storage.saveToken(offlineToken);
         await _storage.saveRememberedIdentifier(rememberMe ? identifier.trim() : null);
         final res = await _client.dio.get('/users/profile');
         final user = AppUser.fromJson(res.data['data']['user'] as Map<String, dynamic>);
