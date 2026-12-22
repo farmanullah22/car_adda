@@ -44,11 +44,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       return;
     }
 
-    final seenOnboarding = await ref.read(storageServiceProvider).isOnboardingSeen();
-    if (!mounted) return;
-    Navigator.of(context).pushReplacementNamed(
-      seenOnboarding ? AppRoutes.login : AppRoutes.onboarding,
-    );
+    Navigator.of(context).pushReplacementNamed(AppRoutes.login);
   }
 
   @override
@@ -118,19 +114,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      'CAR ADDA',
+                      ref.watch(stringsProvider).appName,
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 3.2,
+                            letterSpacing: 1.2,
                           ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Executive Buses • Sleeper Coaches • Private Cars',
+                      ref.watch(stringsProvider).splashTagline,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            letterSpacing: 0.4,
+                            color: Colors.white.withValues(alpha: 0.85),
+                            letterSpacing: 0.3,
                           ),
                     ),
                     const SizedBox(height: 44),

@@ -15,6 +15,7 @@ const bookingRoutes = require('./routes/bookingRoutes');
 const favoriteRoutes = require('./routes/favoriteRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const managementRoutes = require('./routes/managementRoutes');
 
 const app = express();
 
@@ -38,7 +39,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     success: true,
     data: {
-      service: 'car-adda-api',
+      service: 'mardan-adda-api',
       status: 'healthy',
       currency: 'PKR',
       timestamp: new Date().toISOString(),
@@ -54,6 +55,7 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/favorites', favoriteRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/management', managementRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

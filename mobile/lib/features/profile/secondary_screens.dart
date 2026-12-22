@@ -168,9 +168,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final isDark = themeMode == ThemeMode.dark;
+    final lang = ref.watch(languageProvider);
+    final s = ref.watch(stringsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(s.navSettings)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: ResponsiveCenter(
@@ -178,9 +180,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           child: Column(
             children: [
           Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.languageLabel, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  const SizedBox(height: 10),
+                  SegmentedButton<String>(
+                    segments: [
+                      ButtonSegment(value: 'ur', label: Text(s.urduLabel)),
+                      ButtonSegment(value: 'en', label: Text(s.englishLabel)),
+                    ],
+                    selected: {lang},
+                    onSelectionChanged: (set) {
+                      if (set.isNotEmpty) {
+                        ref.read(languageProvider.notifier).setLanguage(set.first);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Card(
             child: SwitchListTile(
-              title: const Text('Dark Mode', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Switch between light and dark theme'),
+              title: Text(s.darkMode, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(s.t('ہلکی اور گہری تھیم تبدیل کریں', 'Switch between light and dark theme')),
               value: isDark,
               onChanged: (_) => ref.read(themeModeProvider.notifier).toggle(),
             ),
@@ -192,8 +219,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Backend REST API URL',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  Text(s.backendUrlLabel,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 6),
                   Text(
                     'Default: ${ApiConstants.defaultBaseUrl}',
@@ -202,20 +229,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _urlCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'API Base URL',
+                    decoration: InputDecoration(
+                      labelText: s.t('API بیس لنک', 'API Base URL'),
                       hintText: 'http://192.168.1.10:5000/api',
                     ),
                   ),
                   const SizedBox(height: 12),
                   AppPrimaryButton(
-                    label: 'Save API URL',
+                    label: s.save,
                     onPressed: () async {
                       await ref.read(apiBaseUrlProvider.notifier).updateUrl(_urlCtrl.text);
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('API endpoint updated'),
+                        SnackBar(
+                          content: Text(s.t('API لنک محفوظ ہو گیا', 'API endpoint updated')),
                           backgroundColor: AppColors.success,
                         ),
                       );

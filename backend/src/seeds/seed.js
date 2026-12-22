@@ -10,7 +10,10 @@ const BusSeat = require('../models/BusSeat');
 const Car = require('../models/Car');
 const Review = require('../models/Review');
 const Notification = require('../models/Notification');
+const BusBooking = require('../models/BusBooking');
+const TripExpense = require('../models/TripExpense');
 const { ensureSeatsForSchedule } = require('../services/seatGeneratorService');
+const { generateBookingCode } = require('../utils/bookingUtils');
 
 function futureDate(daysAhead, hour, minute = 0) {
   const d = new Date();
@@ -32,12 +35,81 @@ async function seedDatabase({ clearExisting = false } = {}) {
       Car.deleteMany({}),
       Review.deleteMany({}),
       Notification.deleteMany({}),
+      BusBooking.deleteMany({}),
+      TripExpense.deleteMany({}),
     ]);
   }
 
-  // 1. Demo Users (Customer & Admin)
+  // 1. Demo Users (Mardan Adda Management + Legacy Test Accounts)
   const customerPass = await User.hashPassword('Demo@12345');
   const adminPass = await User.hashPassword('Admin@12345');
+  const managerPass = await User.hashPassword('Manager@12345');
+  const monshiPass = await User.hashPassword('Monshi@12345');
+  const driverPass = await User.hashPassword('Driver@12345');
+
+  const managerUser = await User.findOneAndUpdate(
+    { email: 'manager@mardanadda.pk' },
+    {
+      $setOnInsert: {
+        fullName: 'حاجی فارمان اللہ (منیجر)',
+        email: 'manager@mardanadda.pk',
+        phone: '+923009876543',
+        passwordHash: managerPass,
+        role: 'manager',
+        city: 'Mardan',
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  const monshiUser = await User.findOneAndUpdate(
+    { email: 'monshi@mardanadda.pk' },
+    {
+      $setOnInsert: {
+        fullName: 'بلال احمد (منشی)',
+        email: 'monshi@mardanadda.pk',
+        phone: '+923011122334',
+        passwordHash: monshiPass,
+        role: 'monshi',
+        city: 'Mardan',
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  const driverUser = await User.findOneAndUpdate(
+    { email: 'driver@mardanadda.pk' },
+    {
+      $setOnInsert: {
+        fullName: 'گل رحمان (ڈرائیور)',
+        email: 'driver@mardanadda.pk',
+        phone: '+923025566778',
+        passwordHash: driverPass,
+        role: 'driver',
+        city: 'Mardan',
+        licenseNumber: 'KPK-MRD-77421',
+        assignedVehicle: 'PES-SLP-2026',
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  const driverUser2 = await User.findOneAndUpdate(
+    { email: 'driver2@mardanadda.pk' },
+    {
+      $setOnInsert: {
+        fullName: 'کامران خان (ڈرائیور)',
+        email: 'driver2@mardanadda.pk',
+        phone: '+923034455667',
+        passwordHash: driverPass,
+        role: 'driver',
+        city: 'Mardan',
+        licenseNumber: 'KPK-MRD-88109',
+        assignedVehicle: 'SWT-STD-5510',
+      },
+    },
+    { upsert: true, new: true }
+  );
 
   const demoCustomer = await User.findOneAndUpdate(
     { email: 'demo@caradda.pk' },
@@ -66,12 +138,12 @@ async function seedDatabase({ clearExisting = false } = {}) {
     { email: 'admin@caradda.pk' },
     {
       $setOnInsert: {
-        fullName: 'Car Adda Admin (Demo)',
+        fullName: 'Mardan Adda Admin (Demo)',
         email: 'admin@caradda.pk',
-        phone: '+923009876543',
+        phone: '+923009876544',
         passwordHash: adminPass,
         role: 'admin',
-        city: 'Islamabad',
+        city: 'Mardan',
       },
     },
     { upsert: true, new: true }
@@ -197,8 +269,48 @@ async function seedDatabase({ clearExisting = false } = {}) {
     buses.push(doc);
   }
 
-  // 4. Pakistan Routes
+  // 4. Pakistan & Mardan Adda Routes
   const routeSpecs = [
+    {
+      originCity: 'Mardan',
+      destinationCity: 'Peshawar',
+      originTerminal: 'Mardan General Bus Adda',
+      destinationTerminal: 'Peshawar Ring Road Terminal',
+      distanceKm: 65,
+      estimatedDurationMinutes: 75,
+      originCoords: { lat: 34.1986, lng: 72.0404 },
+      destinationCoords: { lat: 34.0151, lng: 71.5249 },
+    },
+    {
+      originCity: 'Mardan',
+      destinationCity: 'Islamabad',
+      originTerminal: 'Mardan General Bus Adda',
+      destinationTerminal: 'Faizabad Terminal Islamabad',
+      distanceKm: 135,
+      estimatedDurationMinutes: 120,
+      originCoords: { lat: 34.1986, lng: 72.0404 },
+      destinationCoords: { lat: 33.6844, lng: 73.0479 },
+    },
+    {
+      originCity: 'Mardan',
+      destinationCity: 'Swat',
+      originTerminal: 'Mardan General Bus Adda',
+      destinationTerminal: 'Mingora Swat Terminal',
+      distanceKm: 115,
+      estimatedDurationMinutes: 135,
+      originCoords: { lat: 34.1986, lng: 72.0404 },
+      destinationCoords: { lat: 34.7717, lng: 72.3602 },
+    },
+    {
+      originCity: 'Mardan',
+      destinationCity: 'Lahore',
+      originTerminal: 'Mardan General Bus Adda',
+      destinationTerminal: 'Thokar Niaz Baig Lahore',
+      distanceKm: 430,
+      estimatedDurationMinutes: 330,
+      originCoords: { lat: 34.1986, lng: 72.0404 },
+      destinationCoords: { lat: 31.5204, lng: 74.3587 },
+    },
     {
       originCity: 'Peshawar',
       destinationCity: 'Islamabad',
@@ -287,6 +399,7 @@ async function seedDatabase({ clearExisting = false } = {}) {
       { routeIdx: 5, busIdx: 2, hour: 16, price: 1850, featured: false },
     ];
 
+    let queueCounter = 1;
     for (let day = 0; day <= 3; day += 1) {
       for (const tpl of scheduleTemplates) {
         const route = routes[tpl.routeIdx];
@@ -296,9 +409,14 @@ async function seedDatabase({ clearExisting = false } = {}) {
           dep.setUTCDate(dep.getUTCDate() + 4);
         }
         const arr = new Date(dep.getTime() + route.estimatedDurationMinutes * 60 * 1000);
+        const assignedDriver = queueCounter % 2 === 1 ? driverUser._id : driverUser2._id;
         const schedule = await BusSchedule.create({
           bus: bus._id,
           route: route._id,
+          driver: assignedDriver,
+          monshi: monshiUser._id,
+          queueNumber: queueCounter,
+          addaCommissionPkr: tpl.price >= 2500 ? 500 : 300,
           departureTime: dep,
           arrivalTime: arr,
           basePricePkr: tpl.price,
@@ -310,6 +428,7 @@ async function seedDatabase({ clearExisting = false } = {}) {
             { name: route.destinationTerminal, timeLabel: arr.toISOString().slice(11, 16) },
           ],
         });
+        queueCounter += 1;
         await ensureSeatsForSchedule(schedule, bus);
       }
     }
@@ -479,13 +598,81 @@ async function seedDatabase({ clearExisting = false } = {}) {
   if ((await Notification.countDocuments({ user: demoCustomer._id })) === 0) {
     await Notification.create({
       user: demoCustomer._id,
-      title: 'Winter Northern Corridor Offer (Demo)',
-      message: 'Enjoy transparent PKR pricing with zero hidden fees on Peshawar ↔ Islamabad & Swat routes.',
-      category: 'promo',
+      title: 'Mardan Adda Operations Active',
+      message: 'Welcome to Mardan Adda Management System.',
+      category: 'system',
     });
   }
 
+  // 8. Sample Counter Bookings & Trip Expenses for Management Dashboards
+  if ((await BusBooking.countDocuments()) === 0) {
+    const firstSchedule = await BusSchedule.findOne({ driver: driverUser._id }).populate('route');
+    if (firstSchedule) {
+      const seats = await BusSeat.find({ schedule: firstSchedule._id, status: 'available' }).limit(2);
+      if (seats.length >= 2) {
+        const code1 = generateBookingCode('BUS');
+        const b1 = await BusBooking.create({
+          bookingCode: code1,
+          user: monshiUser._id,
+          schedule: firstSchedule._id,
+          seatIds: [seats[0]._id, seats[1]._id],
+          seatNumbers: [seats[0].seatNumber, seats[1].seatNumber],
+          passengers: [
+            { name: 'طارق محمود', age: 34, gender: 'Male', seatNumber: seats[0].seatNumber, contactPhone: '+923001119988' },
+            { name: 'زاہد خان', age: 29, gender: 'Male', seatNumber: seats[1].seatNumber, contactPhone: '+923002229988' },
+          ],
+          contactName: 'طارق محمود',
+          contactPhone: '+923001119988',
+          contactEmail: 'counter@mardanadda.pk',
+          boardingPoint: firstSchedule.route?.originTerminal || 'Mardan Adda',
+          droppingPoint: firstSchedule.route?.destinationTerminal || 'Destination',
+          subtotalPkr: seats[0].pricePkr + seats[1].pricePkr,
+          taxPkr: 0,
+          serviceChargePkr: 150,
+          totalPkr: seats[0].pricePkr + seats[1].pricePkr + 150,
+          status: 'confirmed',
+          paymentMethod: 'cash_counter',
+          paymentStatus: 'paid',
+          qrPayload: JSON.stringify({ bookingCode: code1, brand: 'Mardan Adda' }),
+        });
+        await BusSeat.updateMany(
+          { _id: { $in: [seats[0]._id, seats[1]._id] } },
+          { $set: { status: 'booked', booking: b1._id } }
+        );
+      }
+    }
+  }
+
+  if ((await TripExpense.countDocuments()) === 0) {
+    const firstSchedule = await BusSchedule.findOne({ driver: driverUser._id });
+    await TripExpense.create([
+      {
+        driver: driverUser._id,
+        schedule: firstSchedule?._id || null,
+        vehicleLabel: 'PES-SLP-2026',
+        category: 'fuel',
+        amountPkr: 8500,
+        notes: 'ڈیزل مردان پمپ سے بھرایا گیا',
+        status: 'approved',
+        loggedBy: driverUser._id,
+      },
+      {
+        driver: driverUser._id,
+        schedule: firstSchedule?._id || null,
+        vehicleLabel: 'PES-SLP-2026',
+        category: 'toll',
+        amountPkr: 650,
+        notes: 'موٹروے ایم ون ٹول ٹیکس',
+        status: 'pending',
+        loggedBy: driverUser._id,
+      },
+    ]);
+  }
+
   return {
+    managerUser,
+    monshiUser,
+    driverUser,
     demoCustomer,
     busesCount: buses.length,
     routesCount: routes.length,

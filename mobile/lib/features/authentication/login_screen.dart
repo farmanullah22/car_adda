@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/localization/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/widgets/app_widgets.dart';
@@ -40,6 +41,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final strings = ref.read(stringsProvider);
     final ok = await ref.read(authProvider.notifier).login(
           identifier: _identifierCtrl.text,
           password: _passwordCtrl.text,
@@ -49,11 +51,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     if (ok) {
       Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.mainShell, (_) => false);
     } else {
-      final err = ref.read(authProvider).error ?? 'Login failed';
+      final err = ref.read(authProvider).error ?? strings.t('لاگ اِن ناکام ہو گیا', 'Login failed');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(err), backgroundColor: AppColors.error),
       );
     }
+  }
+
+  void _quickLogin(String email, String password) {
+    _identifierCtrl.text = email;
+    _passwordCtrl.text = password;
+    _submit();
   }
 
   @override
@@ -64,7 +72,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     super.dispose();
   }
 
-  Widget _buildHeroPanel(BuildContext context, {required bool isSplit}) {
+  Widget _buildHeroPanel(BuildContext context, AppStrings s, {required bool isSplit}) {
     return Stack(
       children: [
         Positioned.fill(
@@ -77,8 +85,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  AppColors.primaryNavy.withValues(alpha: 0.58),
-                  AppColors.primaryNavy.withValues(alpha: 0.94),
+                  AppColors.primaryNavy.withValues(alpha: 0.62),
+                  AppColors.primaryNavy.withValues(alpha: 0.95),
                 ],
               ),
             ),
@@ -92,97 +100,132 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: isSplit ? MainAxisAlignment.spaceBetween : MainAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(30),
-                        border: Border.all(color: AppColors.goldenAccent.withValues(alpha: 0.65)),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: AppColors.goldenAccent.withValues(alpha: 0.7)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.directions_bus_filled_rounded,
+                              color: AppColors.goldenAccent,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              s.appName,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      child: const Row(
+                      Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.directions_bus_filled_rounded,
-                              color: AppColors.goldenAccent, size: 16),
-                          SizedBox(width: 6),
-                          Text(
-                            'CAR ADDA',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 11,
-                              letterSpacing: 1.4,
+                          TextButton.icon(
+                            onPressed: () => ref.read(languageProvider.notifier).toggle(),
+                            style: TextButton.styleFrom(
+                              backgroundColor: Colors.white.withValues(alpha: 0.14),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                             ),
+                            icon: const Icon(Icons.translate_rounded, size: 16),
+                            label: Text(
+                              s.isUrdu ? 'English' : 'اردو',
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          IconButton(
+                            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.settings),
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.white.withValues(alpha: 0.14),
+                            ),
+                            icon: const Icon(Icons.tune_rounded, color: Colors.white, size: 20),
+                            tooltip: s.navSettings,
                           ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pushNamed(AppRoutes.settings),
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.white.withValues(alpha: 0.12),
-                      ),
-                      icon: const Icon(Icons.tune_rounded, color: Colors.white, size: 20),
-                      tooltip: 'API & Theme Settings',
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                SizedBox(height: isSplit ? 40 : 28),
+                SizedBox(height: isSplit ? 36 : 24),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
                         color: AppColors.goldenAccent,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Text(
-                        '4.9 ★ RATED INTERCITY TRAVEL',
-                        style: TextStyle(
+                      child: Text(
+                        s.staffOnlyBadge,
+                        style: const TextStyle(
                           color: AppColors.primaryNavy,
                           fontWeight: FontWeight.w800,
-                          fontSize: 10,
-                          letterSpacing: 0.7,
+                          fontSize: 11,
                         ),
                       ),
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Welcome Back,\nTraveler',
+                      '${s.appName}\n${s.appSubtitle}',
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w900,
-                            height: 1.15,
+                            height: 1.25,
                           ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Access your QR boarding passes, reserve sleeper berths, and book chauffeur cars in seconds.',
+                      s.staffPortalDesc,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        height: 1.45,
+                        color: Colors.white.withValues(alpha: 0.88),
+                        height: 1.5,
                         fontSize: 13.5,
                       ),
                     ),
                     if (isSplit) ...[
                       const SizedBox(height: 28),
-                      const _HeroHighlightRow(
-                        icon: Icons.airline_seat_flat_rounded,
-                        text: 'Upper & lower sleeper berths with live seat lock',
+                      _HeroHighlightRow(
+                        icon: Icons.admin_panel_settings_rounded,
+                        text: s.t(
+                          'منیجر: کل آمدنی، گاڑیاں، روٹس، عملہ اور اخراجات کا کنٹرول',
+                          'Manager: Fleet, routes, staff accounts, and hisab-kitab',
+                        ),
                       ),
                       const SizedBox(height: 12),
-                      const _HeroHighlightRow(
-                        icon: Icons.directions_car_filled_rounded,
-                        text: 'Economy sedans, SUVs & family cabins with driver',
+                      _HeroHighlightRow(
+                        icon: Icons.confirmation_number_rounded,
+                        text: s.t(
+                          'منشی: کاؤنٹر ٹکٹ، باری لسٹ، نقد وصولی اور پرچی',
+                          'Monshi: Counter booking, departure queue, cash & parchi',
+                        ),
                       ),
                       const SizedBox(height: 12),
-                      const _HeroHighlightRow(
-                        icon: Icons.qr_code_2_rounded,
-                        text: 'Instant digital QR & downloadable PDF tickets',
+                      _HeroHighlightRow(
+                        icon: Icons.local_shipping_rounded,
+                        text: s.t(
+                          'ڈرائیور: تفویض کردہ ٹرپس، مسافر فہرست اور سفر کے اخراجات',
+                          'Driver: Assigned trips, passenger manifest & trip expenses',
+                        ),
                       ),
                     ],
                   ],
@@ -195,66 +238,66 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     );
   }
 
-  Widget _buildAuthForm(BuildContext context, AuthState authState) {
+  Widget _buildAuthForm(BuildContext context, AuthState authState, AppStrings s) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return FadeTransition(
       opacity: _fadeAnim,
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Sign In',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Use your registered email or mobile number',
-              style: TextStyle(
-                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
-                fontSize: 13,
+      child: AutofillGroup(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                s.staffPortalTitle,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
               ),
-            ),
-            const SizedBox(height: 22),
-            TextFormField(
-              controller: _identifierCtrl,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Email or Phone Number',
-                hintText: 'demo@caradda.pk or +923001234567',
-                prefixIcon: Icon(Icons.alternate_email_rounded),
-              ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Enter email or phone number' : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _passwordCtrl,
-              obscureText: _obscurePassword,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                labelText: 'Password',
-                hintText: 'Enter your password',
-                prefixIcon: const Icon(Icons.lock_outline_rounded),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                  ),
-                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+              const SizedBox(height: 4),
+              Text(
+                s.staffAccountNote,
+                style: TextStyle(
+                  color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                  fontSize: 13,
                 ),
               ),
-              validator: (v) =>
-                  (v == null || v.length < 6) ? 'Password must be at least 6 characters' : null,
-            ),
+              const SizedBox(height: 20),
+              TextFormField(
+                controller: _identifierCtrl,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.username, AutofillHints.email],
+                decoration: InputDecoration(
+                  labelText: s.identifierLabel,
+                  hintText: s.identifierHint,
+                  prefixIcon: const Icon(Icons.alternate_email_rounded),
+                ),
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? s.invalidIdentifier : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _passwordCtrl,
+                obscureText: _obscurePassword,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                onFieldSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  labelText: s.passwordLabel,
+                  hintText: '••••••',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
+                validator: (v) => (v == null || v.length < 6) ? s.invalidPassword : null,
+              ),
             const SizedBox(height: 10),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
@@ -269,14 +312,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                       activeColor: AppColors.royalBlue,
                       onChanged: (v) => setState(() => _rememberMe = v ?? true),
                     ),
-                    const Text('Remember me', style: TextStyle(fontSize: 13)),
+                    Text(s.rememberMe, style: const TextStyle(fontSize: 13)),
                   ],
                 ),
                 TextButton(
                   onPressed: () => Navigator.of(context).pushNamed(AppRoutes.forgotPassword),
-                  child: const Text(
-                    'Forgot Password?',
-                    style: TextStyle(
+                  child: Text(
+                    s.forgotPassword,
+                    style: const TextStyle(
                       color: AppColors.royalBlue,
                       fontWeight: FontWeight.w700,
                     ),
@@ -284,83 +327,73 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             AppPrimaryButton(
-              label: 'Sign In',
+              label: s.signIn,
               isLoading: authState.isLoading,
               onPressed: _submit,
               icon: Icons.login_rounded,
             ),
             const SizedBox(height: 18),
             Container(
+              width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: AppColors.royalBlue.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppColors.royalBlue.withValues(alpha: 0.22)),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.royalBlue.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.bolt_rounded, color: AppColors.royalBlue, size: 18),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Quick Demo Access',
-                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                  Row(
+                    children: [
+                      const Icon(Icons.badge_rounded, color: AppColors.royalBlue, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          s.quickStaffDemo,
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
                         ),
-                        Text(
-                          'demo@caradda.pk • Demo@12345',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: authState.isLoading
-                        ? null
-                        : () {
-                            _identifierCtrl.text = 'demo@caradda.pk';
-                            _passwordCtrl.text = 'Demo@12345';
-                            _submit();
-                          },
-                    child: const Text('Demo Sign In', style: TextStyle(fontWeight: FontWeight.w800)),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 22),
-            Center(
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Text("New to Car Adda? "),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pushNamed(AppRoutes.signup),
-                    child: const Text(
-                      'Create Account',
-                      style: TextStyle(
-                        color: AppColors.royalBlue,
-                        fontWeight: FontWeight.w800,
                       ),
-                    ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _StaffQuickChip(
+                        label: '${s.roleLabel('manager')} (Manager)',
+                        icon: Icons.admin_panel_settings_rounded,
+                        color: AppColors.primaryNavy,
+                        onTap: authState.isLoading
+                            ? null
+                            : () => _quickLogin('manager@mardanadda.pk', 'Manager@12345'),
+                      ),
+                      _StaffQuickChip(
+                        label: '${s.roleLabel('monshi')} (Monshi)',
+                        icon: Icons.receipt_long_rounded,
+                        color: AppColors.royalBlue,
+                        onTap: authState.isLoading
+                            ? null
+                            : () => _quickLogin('monshi@mardanadda.pk', 'Monshi@12345'),
+                      ),
+                      _StaffQuickChip(
+                        label: '${s.roleLabel('driver')} (Driver)',
+                        icon: Icons.directions_bus_rounded,
+                        color: const Color(0xFF0F766E),
+                        onTap: authState.isLoading
+                            ? null
+                            : () => _quickLogin('driver@mardanadda.pk', 'Driver@12345'),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -369,25 +402,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+    final s = ref.watch(stringsProvider);
     final isWide = MediaQuery.sizeOf(context).width >= 840;
 
     if (isWide) {
       return Scaffold(
         body: Row(
           children: [
-            Expanded(flex: 5, child: SizedBox.expand(child: _buildHeroPanel(context, isSplit: true))),
+            Expanded(flex: 5, child: SizedBox.expand(child: _buildHeroPanel(context, s, isSplit: true))),
             Expanded(
               flex: 6,
               child: Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(40),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
+                    constraints: const BoxConstraints(maxWidth: 480),
                     child: Card(
                       elevation: 2,
                       child: Padding(
                         padding: const EdgeInsets.all(30),
-                        child: _buildAuthForm(context, authState),
+                        child: _buildAuthForm(context, authState, s),
                       ),
                     ),
                   ),
@@ -402,7 +436,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(child: _buildHeroPanel(context, isSplit: false)),
+          SliverToBoxAdapter(child: _buildHeroPanel(context, s, isSplit: false)),
           SliverToBoxAdapter(
             child: Transform.translate(
               offset: const Offset(0, -22),
@@ -414,13 +448,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                 padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
                 child: ResponsiveCenter(
                   maxWidth: 520,
-                  child: _buildAuthForm(context, authState),
+                  child: _buildAuthForm(context, authState, s),
                 ),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _StaffQuickChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  final VoidCallback? onTap;
+
+  const _StaffQuickChip({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ActionChip(
+      avatar: Icon(icon, size: 16, color: color),
+      label: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: color, fontSize: 12)),
+      onPressed: onTap,
+      side: BorderSide(color: color.withValues(alpha: 0.35)),
+      backgroundColor: color.withValues(alpha: 0.08),
     );
   }
 }
@@ -447,7 +506,7 @@ class _HeroHighlightRow extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 13),
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 13),
           ),
         ),
       ],

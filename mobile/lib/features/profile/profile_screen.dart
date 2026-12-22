@@ -11,144 +11,155 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).user;
+    final s = ref.watch(stringsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My Profile')),
+      appBar: AppBar(title: Text(s.navProfile)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: ResponsiveCenter(
           maxWidth: 780,
           child: Column(
             children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: AppColors.navyHeroGradient,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundColor: AppColors.goldenAccent,
-                  child: Text(
-                    (user?.fullName.isNotEmpty == true ? user!.fullName[0] : 'U').toUpperCase(),
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.primaryNavy,
-                    ),
-                  ),
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: AppColors.navyHeroGradient,
+                  borderRadius: BorderRadius.circular(24),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user?.fullName ?? 'Guest Traveler',
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 30,
+                      backgroundColor: AppColors.goldenAccent,
+                      child: Text(
+                        (user?.fullName.isNotEmpty == true ? user!.fullName[0] : 'M').toUpperCase(),
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 18,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.primaryNavy,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        user?.email ?? '',
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  user?.fullName ?? s.appName,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.goldenAccent,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  s.roleLabel(user?.role ?? 'monshi'),
+                                  style: const TextStyle(
+                                    color: AppColors.primaryNavy,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            user?.email ?? '',
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12),
+                          ),
+                          Text(
+                            '${user?.phone ?? ''} • ${s.cityName(user?.city ?? 'Mardan')}',
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12),
+                          ),
+                          if (user?.licenseNumber.isNotEmpty == true)
+                            Text(
+                              '${s.t('لائسنس نمبر', 'License')}: ${user!.licenseNumber}',
+                              style: const TextStyle(color: AppColors.goldenAccent, fontSize: 12, fontWeight: FontWeight.w700),
+                            ),
+                        ],
                       ),
-                      Text(
-                        '${user?.phone ?? ''} • ${user?.city ?? 'Pakistan'}',
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
-                      ),
-                    ],
-                  ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pushNamed(AppRoutes.editProfile),
+                      icon: const Icon(Icons.edit_rounded, color: AppColors.goldenAccent),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pushNamed(AppRoutes.editProfile),
-                  icon: const Icon(Icons.edit_rounded, color: AppColors.goldenAccent),
+              ),
+              const SizedBox(height: 20),
+              Card(
+                child: Column(
+                  children: [
+                    _ProfileTile(
+                      icon: Icons.translate_rounded,
+                      title: s.languageLabel,
+                      subtitle: s.isUrdu ? s.urduLabel : s.englishLabel,
+                      onTap: () => ref.read(languageProvider.notifier).toggle(),
+                    ),
+                    const Divider(height: 1),
+                    _ProfileTile(
+                      icon: Icons.settings_outlined,
+                      title: s.navSettings,
+                      onTap: () => Navigator.of(context).pushNamed(AppRoutes.settings),
+                    ),
+                    const Divider(height: 1),
+                    _ProfileTile(
+                      icon: Icons.person_outline_rounded,
+                      title: s.t('پروفائل میں ترمیم', 'Edit Profile'),
+                      onTap: () => Navigator.of(context).pushNamed(AppRoutes.editProfile),
+                    ),
+                    const Divider(height: 1),
+                    _ProfileTile(
+                      icon: Icons.notifications_none_rounded,
+                      title: s.t('اطلاعات', 'Notifications'),
+                      onTap: () => Navigator.of(context).pushNamed(AppRoutes.notifications),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          Card(
-            child: Column(
-              children: [
-                _ProfileTile(
-                  icon: Icons.person_outline_rounded,
-                  title: 'Edit Profile',
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.editProfile),
+              ),
+              const SizedBox(height: 16),
+              Card(
+                child: Column(
+                  children: [
+                    _ProfileTile(
+                      icon: Icons.support_agent_rounded,
+                      title: s.t('مدد اور رابطہ', 'Help & Support'),
+                      onTap: () => Navigator.of(context).pushNamed(AppRoutes.helpSupport),
+                    ),
+                    const Divider(height: 1),
+                    _ProfileTile(
+                      icon: Icons.info_outline_rounded,
+                      title: s.t('مردان اڈہ کے بارے میں', 'About Mardan Adda'),
+                      onTap: () => Navigator.of(context).pushNamed(AppRoutes.aboutUs),
+                    ),
+                  ],
                 ),
-                const Divider(height: 1),
-                _ProfileTile(
-                  icon: Icons.history_rounded,
-                  title: 'Travel History',
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.travelHistory),
-                ),
-                const Divider(height: 1),
-                _ProfileTile(
-                  icon: Icons.credit_card_rounded,
-                  title: 'Payment Methods',
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.paymentMethods),
-                ),
-                const Divider(height: 1),
-                _ProfileTile(
-                  icon: Icons.notifications_none_rounded,
-                  title: 'Notifications',
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.notifications),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Column(
-              children: [
-                _ProfileTile(
-                  icon: Icons.settings_outlined,
-                  title: 'Settings & Theme',
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.settings),
-                ),
-                const Divider(height: 1),
-                _ProfileTile(
-                  icon: Icons.support_agent_rounded,
-                  title: 'Help & Support',
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.helpSupport),
-                ),
-                const Divider(height: 1),
-                _ProfileTile(
-                  icon: Icons.info_outline_rounded,
-                  title: 'About Us',
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.aboutUs),
-                ),
-                const Divider(height: 1),
-                _ProfileTile(
-                  icon: Icons.description_outlined,
-                  title: 'Terms & Conditions',
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.terms),
-                ),
-                const Divider(height: 1),
-                _ProfileTile(
-                  icon: Icons.privacy_tip_outlined,
-                  title: 'Privacy Policy',
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.privacy),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          OutlinedButton.icon(
-            onPressed: () async {
-              await ref.read(authProvider.notifier).logout();
-              if (!context.mounted) return;
-              Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
-            },
-            icon: const Icon(Icons.logout_rounded, color: AppColors.error),
-            label: const Text('Sign Out', style: TextStyle(color: AppColors.error)),
-            style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 52)),
-          ),
+              ),
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  await ref.read(authProvider.notifier).logout();
+                  if (!context.mounted) return;
+                  Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+                },
+                icon: const Icon(Icons.logout_rounded, color: AppColors.error),
+                label: Text(s.logout, style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 52)),
+              ),
             ],
           ),
         ),
@@ -160,15 +171,22 @@ class ProfileScreen extends ConsumerWidget {
 class _ProfileTile extends StatelessWidget {
   final IconData icon;
   final String title;
+  final String? subtitle;
   final VoidCallback onTap;
 
-  const _ProfileTile({required this.icon, required this.title, required this.onTap});
+  const _ProfileTile({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       leading: Icon(icon, color: AppColors.royalBlue),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: subtitle != null ? Text(subtitle!, style: const TextStyle(fontSize: 12)) : null,
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: onTap,
     );

@@ -1,40 +1,148 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/providers/app_providers.dart';
 import '../../core/widgets/responsive_layout.dart';
-import '../bookings/my_bookings_screen.dart';
-import '../favorites/favorites_screen.dart';
+import '../management/driver_expenses_screen.dart';
+import '../management/driver_trips_screen.dart';
+import '../management/manager_dashboard_screen.dart';
+import '../management/manager_fleet_screen.dart';
+import '../management/manager_hisab_screen.dart';
+import '../management/manager_staff_screen.dart';
+import '../management/monshi_bookings_screen.dart';
+import '../management/monshi_queue_screen.dart';
 import '../profile/profile_screen.dart';
-import 'explore_screen.dart';
 import 'home_screen.dart';
 
-class MainShellScreen extends StatefulWidget {
+class _ShellTab {
+  final Widget page;
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+
+  const _ShellTab({
+    required this.page,
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
+}
+
+class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({super.key});
 
   @override
-  State<MainShellScreen> createState() => _MainShellScreenState();
+  ConsumerState<MainShellScreen> createState() => _MainShellScreenState();
 }
 
-class _MainShellScreenState extends State<MainShellScreen> {
+class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   int _currentIndex = 0;
 
-  static const List<Widget> _pages = [
-    HomeScreen(),
-    ExploreScreen(),
-    MyBookingsScreen(),
-    FavoritesScreen(),
-    ProfileScreen(),
-  ];
+  List<_ShellTab> _tabsForRole(String role, dynamic s) {
+    if (role == 'driver') {
+      return [
+        _ShellTab(
+          page: const DriverTripsScreen(),
+          icon: Icons.directions_bus_outlined,
+          activeIcon: Icons.directions_bus_rounded,
+          label: s.navMyTrips,
+        ),
+        _ShellTab(
+          page: const DriverExpensesScreen(),
+          icon: Icons.local_gas_station_outlined,
+          activeIcon: Icons.local_gas_station_rounded,
+          label: s.navExpenses,
+        ),
+        _ShellTab(
+          page: const ProfileScreen(),
+          icon: Icons.person_outline_rounded,
+          activeIcon: Icons.person_rounded,
+          label: s.navProfile,
+        ),
+      ];
+    }
+
+    if (role == 'monshi') {
+      return [
+        _ShellTab(
+          page: const MonshiQueueScreen(),
+          icon: Icons.format_list_numbered_rounded,
+          activeIcon: Icons.format_list_numbered_rtl_rounded,
+          label: s.navQueue,
+        ),
+        _ShellTab(
+          page: const HomeScreen(),
+          icon: Icons.confirmation_number_outlined,
+          activeIcon: Icons.confirmation_number_rounded,
+          label: s.navCounter,
+        ),
+        _ShellTab(
+          page: const MonshiBookingsScreen(),
+          icon: Icons.receipt_long_outlined,
+          activeIcon: Icons.receipt_long_rounded,
+          label: s.navBookings,
+        ),
+        _ShellTab(
+          page: const ProfileScreen(),
+          icon: Icons.person_outline_rounded,
+          activeIcon: Icons.person_rounded,
+          label: s.navProfile,
+        ),
+      ];
+    }
+
+    // Manager / Admin default
+    return [
+      _ShellTab(
+        page: const ManagerDashboardScreen(),
+        icon: Icons.dashboard_outlined,
+        activeIcon: Icons.dashboard_rounded,
+        label: s.navDashboard,
+      ),
+      _ShellTab(
+        page: const ManagerFleetScreen(),
+        icon: Icons.directions_bus_outlined,
+        activeIcon: Icons.directions_bus_rounded,
+        label: s.navFleet,
+      ),
+      _ShellTab(
+        page: const ManagerStaffScreen(),
+        icon: Icons.groups_outlined,
+        activeIcon: Icons.groups_rounded,
+        label: s.navStaff,
+      ),
+      _ShellTab(
+        page: const ManagerHisabScreen(),
+        icon: Icons.account_balance_wallet_outlined,
+        activeIcon: Icons.account_balance_wallet_rounded,
+        label: s.navHisab,
+      ),
+      _ShellTab(
+        page: const ProfileScreen(),
+        icon: Icons.person_outline_rounded,
+        activeIcon: Icons.person_rounded,
+        label: s.navProfile,
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
+    final user = ref.watch(authProvider).user;
+    final s = ref.watch(stringsProvider);
+    final role = user?.role ?? 'monshi';
+    final tabs = _tabsForRole(role, s);
+    final safeIndex = _currentIndex >= tabs.length ? 0 : _currentIndex;
     final useRail = ResponsiveBreakpoints.useSideRail(context);
 
     final content = AnimatedSwitcher(
       duration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
       child: IndexedStack(
-        key: ValueKey(_currentIndex),
-        index: _currentIndex,
-        children: _pages,
+        key: ValueKey('$role-$safeIndex'),
+        index: safeIndex,
+        children: tabs.map((t) => RepaintBoundary(child: t.page)).toList(),
       ),
     );
 
@@ -43,7 +151,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
         body: Row(
           children: [
             NavigationRail(
-              selectedIndex: _currentIndex,
+              selectedIndex: safeIndex,
               onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
               extended: MediaQuery.sizeOf(context).width >= 1150,
               indicatorColor: AppColors.royalBlue.withValues(alpha: 0.14),
@@ -64,44 +172,33 @@ class _MainShellScreenState extends State<MainShellScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'CAR ADDA',
-                      style: TextStyle(
+                    Text(
+                      s.appName,
+                      style: const TextStyle(
                         fontWeight: FontWeight.w900,
+                        fontSize: 12,
+                      ),
+                    ),
+                    Text(
+                      s.roleLabel(role),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
                         fontSize: 10,
-                        letterSpacing: 1.4,
+                        color: AppColors.royalBlue,
                       ),
                     ),
                   ],
                 ),
               ),
-              destinations: const [
-                NavigationRailDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded, color: AppColors.royalBlue),
-                  label: Text('Home'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.explore_outlined),
-                  selectedIcon: Icon(Icons.explore_rounded, color: AppColors.royalBlue),
-                  label: Text('Explore'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.confirmation_number_outlined),
-                  selectedIcon: Icon(Icons.confirmation_number_rounded, color: AppColors.royalBlue),
-                  label: Text('Bookings'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.favorite_outline_rounded),
-                  selectedIcon: Icon(Icons.favorite_rounded, color: AppColors.royalBlue),
-                  label: Text('Favorites'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.person_outline_rounded),
-                  selectedIcon: Icon(Icons.person_rounded, color: AppColors.royalBlue),
-                  label: Text('Profile'),
-                ),
-              ],
+              destinations: tabs
+                  .map(
+                    (t) => NavigationRailDestination(
+                      icon: Icon(t.icon),
+                      selectedIcon: Icon(t.activeIcon, color: AppColors.royalBlue),
+                      label: Text(t.label),
+                    ),
+                  )
+                  .toList(),
             ),
             const VerticalDivider(width: 1),
             Expanded(child: content),
@@ -113,36 +210,18 @@ class _MainShellScreenState extends State<MainShellScreen> {
     return Scaffold(
       body: content,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
+        selectedIndex: safeIndex,
         onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
         indicatorColor: AppColors.royalBlue.withValues(alpha: 0.14),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded, color: AppColors.royalBlue),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore_rounded, color: AppColors.royalBlue),
-            label: 'Explore',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.confirmation_number_outlined),
-            selectedIcon: Icon(Icons.confirmation_number_rounded, color: AppColors.royalBlue),
-            label: 'Bookings',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.favorite_outline_rounded),
-            selectedIcon: Icon(Icons.favorite_rounded, color: AppColors.royalBlue),
-            label: 'Favorites',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded, color: AppColors.royalBlue),
-            label: 'Profile',
-          ),
-        ],
+        destinations: tabs
+            .map(
+              (t) => NavigationDestination(
+                icon: Icon(t.icon),
+                selectedIcon: Icon(t.activeIcon, color: AppColors.royalBlue),
+                label: t.label,
+              ),
+            )
+            .toList(),
       ),
     );
   }

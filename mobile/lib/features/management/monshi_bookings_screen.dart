@@ -1,0 +1,223 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/models/travel_models.dart';
+import '../../core/providers/app_providers.dart';
+import '../../core/routes/app_routes.dart';
+import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/responsive_layout.dart';
+import 'management_widgets.dart';
+
+class MonshiBookingsScreen extends ConsumerStatefulWidget {
+  const MonshiBookingsScreen({super.key});
+
+  @override
+  ConsumerState<MonshiBookingsScreen> createState() => _MonshiBookingsScreenState();
+}
+
+class _MonshiBookingsScreenState extends ConsumerState<MonshiBookingsScreen> {
+  bool _loading = true;
+  String? _error;
+  List<BusBookingModel> _busBookings = [];
+  List<CarBookingModel> _carBookings = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final client = ref.read(dioClientProvider);
+    try {
+      final res = await client.dio.get('/management/bookings');
+      final data = res.data['data'] as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _busBookings = (data['busBookings'] as List<dynamic>? ?? [])
+            .map((e) => BusBookingModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+        _carBookings = (data['carBookings'] as List<dynamic>? ?? [])
+            .map((e) => CarBookingModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = client.parseError(e).message;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _settle(String id, String type) async {
+    final client = ref.read(dioClientProvider);
+    try {
+      await client.dio.put('/management/bookings/$id/settle', data: {'type': type});
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(client.parseError(e).message), backgroundColor: AppColors.error),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(s.navBookings),
+          actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
+          bottom: TabBar(
+            tabs: [
+              Tab(text: '${s.t('بس ٹکٹ / پرچیاں', 'Bus Tickets')} (${_busBookings.length})'),
+              Tab(text: '${s.t('کار بکنگز', 'Car Bookings')} (${_carBookings.length})'),
+            ],
+          ),
+        ),
+        body: _loading
+            ? const ManagementLoadingView(maxWidth: 920, count: 4)
+            : _error != null
+                ? ErrorStateView(message: _error!, onRetry: _load)
+                : TabBarView(
+                    children: [
+                      _buildBusList(s),
+                      _buildCarList(s),
+                    ],
+                  ),
+      ),
+    );
+  }
+
+  Widget _buildBusList(dynamic s) {
+    if (_busBookings.isEmpty) return Center(child: Text(s.noData));
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ResponsiveCenter(
+        maxWidth: 920,
+        child: ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: _busBookings.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (_, i) {
+            final b = _busBookings[i];
+            final isPaid = b.paymentStatus == 'paid';
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(b.bookingCode, style: const TextStyle(fontWeight: FontWeight.w900)),
+                        StatusPill(
+                          label: s.paymentStatus(b.paymentStatus),
+                          color: isPaid ? AppColors.success : AppColors.warning,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${b.contactName} (${b.contactPhone}) • ${s.seats}: ${b.seatNumbers.join(', ')}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      '${s.cityName(b.schedule?.route.originCity ?? '')} → ${s.cityName(b.schedule?.route.destinationCity ?? '')} • ${formatPkrUrdu(b.totalPkr, s)}',
+                      style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => Navigator.of(context).pushNamed(
+                            AppRoutes.bookingConfirmation,
+                            arguments: {
+                              'bookingType': 'bus',
+                              'booking': {
+                                'bookingCode': b.bookingCode,
+                                'totalPkr': b.totalPkr,
+                                'status': b.status,
+                                'paymentStatus': b.paymentStatus,
+                                'seatNumbers': b.seatNumbers,
+                                'qrPayload': b.qrPayload.isNotEmpty ? b.qrPayload : b.bookingCode,
+                                'schedule': {
+                                  'route': {
+                                    'originCity': b.schedule?.route.originCity ?? 'Mardan',
+                                    'destinationCity': b.schedule?.route.destinationCity ?? '',
+                                  },
+                                },
+                              },
+                            },
+                          ),
+                          style: OutlinedButton.styleFrom(minimumSize: const Size(120, 38)),
+                          icon: const Icon(Icons.qr_code_2_rounded, size: 17),
+                          label: Text(s.t('پرچی / QR', 'Parchi / QR')),
+                        ),
+                        if (!isPaid && b.status != 'cancelled')
+                          ElevatedButton.icon(
+                            onPressed: () => _settle(b.id, 'bus'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.success,
+                              minimumSize: const Size(130, 38),
+                            ),
+                            icon: const Icon(Icons.payments_rounded, size: 17),
+                            label: Text(s.settleCash),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCarList(dynamic s) {
+    if (_carBookings.isEmpty) return Center(child: Text(s.noData));
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ResponsiveCenter(
+        maxWidth: 920,
+        child: ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: _carBookings.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (_, i) {
+            final c = _carBookings[i];
+            final isPaid = c.paymentStatus == 'paid';
+            return Card(
+              child: ListTile(
+                title: Text('${c.bookingCode} • ${c.car?.name ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text('${c.pickupLocation} → ${c.destination}\n${formatPkrUrdu(c.totalPkr, s)}'),
+                isThreeLine: true,
+                trailing: isPaid
+                    ? StatusPill(label: s.paymentStatus(c.paymentStatus), color: AppColors.success)
+                    : ElevatedButton(
+                        onPressed: () => _settle(c.id, 'car'),
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, minimumSize: const Size(90, 36)),
+                        child: Text(s.settleCash, style: const TextStyle(fontSize: 12)),
+                      ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

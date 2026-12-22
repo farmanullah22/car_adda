@@ -18,8 +18,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _searchMode = 'bus'; // bus | car
-  String _fromCity = 'Peshawar';
-  String _toCity = 'Islamabad';
+  String _fromCity = 'Mardan';
+  String _toCity = 'Peshawar';
   DateTime _departureDate = DateTime.now().add(const Duration(days: 1));
   DateTime? _returnDate;
   int _passengers = 1;
@@ -162,8 +162,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
+    final s = ref.watch(stringsProvider);
     final apiBase = ref.watch(apiBaseUrlProvider);
-    final firstName = (user?.fullName ?? 'Traveler').split(' ').first;
+    final firstName = (user?.fullName ?? s.appName).split(' ').first;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isWide = screenWidth >= 760;
 
@@ -206,7 +207,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Hello, $firstName',
+                                    '${s.appName} • ${s.navCounter}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -216,7 +217,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     ),
                                   ),
                                   Text(
-                                    'Where are you travelling today?',
+                                    '${s.roleLabel(user?.role ?? 'monshi')}: $firstName',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(

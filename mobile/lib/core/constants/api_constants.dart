@@ -19,6 +19,7 @@ class ApiConstants {
   }
 
   static const List<String> pakistanCities = [
+    'Mardan',
     'Peshawar',
     'Islamabad',
     'Lahore',

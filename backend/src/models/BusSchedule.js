@@ -14,6 +14,30 @@ const busScheduleSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    driver: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
+    monshi: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    queueNumber: {
+      type: Number,
+      default: 1,
+    },
+    addaCommissionPkr: {
+      type: Number,
+      default: 300,
+    },
+    notes: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     departureTime: {
       type: Date,
       required: true,

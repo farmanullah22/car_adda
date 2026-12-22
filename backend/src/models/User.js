@@ -31,8 +31,18 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['customer', 'admin'],
+      enum: ['manager', 'driver', 'monshi', 'admin', 'customer'],
       default: 'customer',
+    },
+    licenseNumber: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    assignedVehicle: {
+      type: String,
+      default: '',
+      trim: true,
     },
     avatarUrl: {
       type: String,

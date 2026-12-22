@@ -3,11 +3,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/api_constants.dart';
 
 class StorageService {
-  static const _tokenKey = 'car_adda_jwt_token';
-  static const _rememberEmailKey = 'car_adda_remember_identifier';
-  static const _onboardingKey = 'car_adda_onboarding_seen';
-  static const _darkModeKey = 'car_adda_dark_mode';
-  static const _baseUrlKey = 'car_adda_api_base_url';
+  static const _tokenKey = 'mardan_adda_jwt_token';
+  static const _rememberEmailKey = 'mardan_adda_remember_identifier';
+  static const _onboardingKey = 'mardan_adda_onboarding_seen';
+  static const _darkModeKey = 'mardan_adda_dark_mode';
+  static const _baseUrlKey = 'mardan_adda_api_base_url';
+  static const _languageKey = 'mardan_adda_language';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage();
   SharedPreferences? _prefs;
@@ -63,5 +64,15 @@ class StorageService {
     final saved = prefs.getString(_baseUrlKey);
     if (saved != null && saved.isNotEmpty) return saved;
     return ApiConstants.defaultBaseUrl;
+  }
+
+  Future<void> setLanguage(String langCode) async {
+    final prefs = await _getPrefs();
+    await prefs.setString(_languageKey, langCode);
+  }
+
+  Future<String> getLanguage() async {
+    final prefs = await _getPrefs();
+    return prefs.getString(_languageKey) ?? 'ur';
   }
 }

@@ -19,7 +19,7 @@ async function startInMemoryDev() {
   }, 5 * 60 * 1000);
 
   const server = app.listen(env.port, () => {
-    console.log(`[DevMemory] Car Adda API running on http://localhost:${env.port}`);
+    console.log(`[DevMemory] Mardan Adda API running on http://localhost:${env.port}`);
   });
 
   const shutdown = async () => {

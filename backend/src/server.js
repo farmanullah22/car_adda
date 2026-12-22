@@ -15,7 +15,7 @@ async function startServer() {
   }, 5 * 60 * 1000);
 
   app.listen(env.port, () => {
-    console.log(`[Server] Car Adda API running on http://localhost:${env.port} (${env.nodeEnv})`);
+    console.log(`[Server] Mardan Adda API running on http://localhost:${env.port} (${env.nodeEnv})`);
   });
 }
 

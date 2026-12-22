@@ -54,8 +54,8 @@ const register = asyncHandler(async (req, res) => {
 
   await Notification.create({
     user: user._id,
-    title: 'Welcome to Car Adda Travel',
-    message: 'Your account is ready. Explore sleeper buses, luxury coaches, and private cars across Pakistan.',
+    title: 'Welcome to Mardan Adda',
+    message: 'Your staff management account is active for Mardan Adda operations.',
     category: 'system',
   });
 

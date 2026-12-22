@@ -5,7 +5,7 @@ import '../constants/api_constants.dart';
 import '../constants/app_colors.dart';
 import '../utils/formatters.dart';
 
-class AppPrimaryButton extends StatelessWidget {
+class AppPrimaryButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
@@ -22,34 +22,64 @@ class AppPrimaryButton extends StatelessWidget {
   });
 
   @override
+  State<AppPrimaryButton> createState() => _AppPrimaryButtonState();
+}
+
+class _AppPrimaryButtonState extends State<AppPrimaryButton> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: backgroundColor != null
-            ? ElevatedButton.styleFrom(backgroundColor: backgroundColor)
-            : null,
-        child: isLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.4,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 20),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(label),
-                ],
-              ),
+    final enabled = !widget.isLoading && widget.onPressed != null;
+    return AnimatedScale(
+      scale: _pressed && enabled ? 0.985 : 1.0,
+      duration: const Duration(milliseconds: 110),
+      curve: Curves.easeOut,
+      child: Listener(
+        onPointerDown: (_) {
+          if (enabled) setState(() => _pressed = true);
+        },
+        onPointerUp: (_) => setState(() => _pressed = false),
+        onPointerCancel: (_) => setState(() => _pressed = false),
+        child: SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: ElevatedButton(
+            onPressed: widget.isLoading ? null : widget.onPressed,
+            style: widget.backgroundColor != null
+                ? ElevatedButton.styleFrom(backgroundColor: widget.backgroundColor)
+                : null,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: widget.isLoading
+                  ? const SizedBox(
+                      key: ValueKey('loading'),
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : Row(
+                      key: ValueKey(widget.label),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (widget.icon != null) ...[
+                          Icon(widget.icon, size: 20),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -86,6 +116,8 @@ class AppVehicleImage extends StatelessWidget {
         width: width,
         height: height,
         fit: BoxFit.cover,
+        cacheWidth: 900,
+        filterQuality: FilterQuality.medium,
         errorBuilder: (_, _, _) => _placeholder(context),
       );
     } else {
@@ -219,11 +251,12 @@ class ErrorStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return EmptyStateView(
       icon: Icons.cloud_off_rounded,
-      title: 'Something went wrong',
+      title: isRtl ? 'ڈیٹا لوڈ نہیں ہو سکا' : 'Something went wrong',
       subtitle: message,
-      actionLabel: 'Try Again',
+      actionLabel: isRtl ? 'دوبارہ کوشش کریں' : 'Try Again',
       onAction: onRetry,
     );
   }
@@ -246,12 +279,13 @@ class SectionHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.2,
-              ),
+        Flexible(
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
         ),
         if (actionText != null && onAction != null)
           TextButton(
@@ -265,6 +299,112 @@ class SectionHeader extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Smooth GPU-friendly entrance animation with staggered delay by index.
+class AnimatedEntrance extends StatelessWidget {
+  final Widget child;
+  final int index;
+  final Duration duration;
+  final double offsetY;
+
+  const AnimatedEntrance({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.duration = const Duration(milliseconds: 340),
+    this.offsetY = 14,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final capped = index.clamp(0, 8);
+    final totalDuration = Duration(milliseconds: duration.inMilliseconds + capped * 38);
+    return RepaintBoundary(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.0, end: 1.0),
+        duration: totalDuration,
+        curve: Curves.easeOutCubic,
+        child: child,
+        builder: (context, value, builtChild) {
+          return Opacity(
+            opacity: value,
+            child: Transform.translate(
+              offset: Offset(0, offsetY * (1.0 - value)),
+              child: builtChild,
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Hover-aware & press-responsive card wrapper for web, desktop, and touch.
+class AppInteractiveCard extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry? padding;
+  final Color? borderColor;
+
+  const AppInteractiveCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding,
+    this.borderColor,
+  });
+
+  @override
+  State<AppInteractiveCard> createState() => _AppInteractiveCardState();
+}
+
+class _AppInteractiveCardState extends State<AppInteractiveCard> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseBorder = widget.borderColor ?? (isDark ? AppColors.darkBorder : AppColors.borderLight);
+    final activeBorder = isDark ? AppColors.goldenAccent.withValues(alpha: 0.55) : AppColors.royalBlue.withValues(alpha: 0.45);
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCard : AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: _hovered ? activeBorder : baseBorder,
+            width: _hovered ? 1.4 : 1.0,
+          ),
+          boxShadow: _hovered
+              ? [
+                  BoxShadow(
+                    color: AppColors.primaryNavy.withValues(alpha: isDark ? 0.28 : 0.08),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : const [],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: widget.onTap,
+            child: widget.padding != null
+                ? Padding(padding: widget.padding!, child: widget.child)
+                : widget.child,
+          ),
+        ),
+      ),
     );
   }
 }

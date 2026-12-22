@@ -43,8 +43,8 @@ class BookingConfirmationScreen extends StatelessWidget {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text(
-                'CAR ADDA TRAVEL — E-TICKET',
-                style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold),
+                'MARDAN ADDA — COUNTER PARCHI / TICKET',
+                style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
               ),
               pw.SizedBox(height: 12),
               pw.Divider(),
@@ -81,7 +81,7 @@ class BookingConfirmationScreen extends StatelessWidget {
     final summary = isBus
         ? 'Bus Ticket $code • Seats ${(booking['seatNumbers'] as List<dynamic>? ?? []).join(', ')} • $total'
         : 'Car Rental $code • ${booking['pickupLocation']} to ${booking['destination']} • $total';
-    Share.share('Car Adda Travel E-Ticket\n$summary\nStatus: ${booking['status']}');
+    Share.share('Mardan Adda Ticket / Parchi\n$summary\nStatus: ${booking['status']}');
   }
 
   @override

@@ -13,6 +13,10 @@ class AppFormatters {
 
   static String timeOnly(DateTime dt) => DateFormat('hh:mm a').format(dt.toLocal());
 
+  static String time(DateTime dt) => timeOnly(dt);
+
+  static String dateTime(DateTime dt) => DateFormat('dd MMM, hh:mm a').format(dt.toLocal());
+
   static String isoDate(DateTime dt) => DateFormat('yyyy-MM-dd').format(dt);
 
   static String durationFromMinutes(int totalMinutes) {

@@ -259,4 +259,72 @@ describe('Car Adda REST API Integration Tests', () => {
       .expect(200);
     assert.ok(statsRes.body.data.totalBuses >= 4);
   });
+
+  it('Mardan Adda Management RBAC: Manager, Monshi, and Driver workflows', async () => {
+    const managerLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: 'manager@mardanadda.pk', password: 'Manager@12345' })
+      .expect(200);
+    const managerToken = managerLogin.body.data.token;
+    assert.equal(managerLogin.body.data.user.role, 'manager');
+
+    const monshiLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: 'monshi@mardanadda.pk', password: 'Monshi@12345' })
+      .expect(200);
+    const monshiToken = monshiLogin.body.data.token;
+    assert.equal(monshiLogin.body.data.user.role, 'monshi');
+
+    const driverLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: 'driver@mardanadda.pk', password: 'Driver@12345' })
+      .expect(200);
+    const driverToken = driverLogin.body.data.token;
+    assert.equal(driverLogin.body.data.user.role, 'driver');
+
+    // Manager dashboard & staff creation
+    const dashRes = await request(app)
+      .get('/api/management/dashboard')
+      .set('Authorization', `Bearer ${managerToken}`)
+      .expect(200);
+    assert.ok(dashRes.body.data.summary.activeBuses >= 4);
+
+    // Monshi cannot access manager-only dashboard or staff creation
+    await request(app)
+      .get('/api/management/dashboard')
+      .set('Authorization', `Bearer ${monshiToken}`)
+      .expect(403);
+
+    // Monshi can list schedules and update departure status
+    const schedRes = await request(app)
+      .get('/api/management/schedules')
+      .set('Authorization', `Bearer ${monshiToken}`)
+      .expect(200);
+    assert.ok(schedRes.body.data.schedules.length > 0);
+
+    // Driver can view assigned trips, manifest, and log expense
+    const tripsRes = await request(app)
+      .get('/api/management/driver/trips')
+      .set('Authorization', `Bearer ${driverToken}`)
+      .expect(200);
+    assert.ok(tripsRes.body.data.trips.length > 0);
+
+    const expRes = await request(app)
+      .post('/api/management/expenses')
+      .set('Authorization', `Bearer ${driverToken}`)
+      .send({
+        scheduleId: tripsRes.body.data.trips[0]._id,
+        vehicleLabel: 'PES-SLP-2026',
+        category: 'fuel',
+        amountPkr: 3200,
+        notes: 'Diesel refill',
+      })
+      .expect(201);
+
+    await request(app)
+      .patch(`/api/management/expenses/${expRes.body.data.expense._id}/status`)
+      .set('Authorization', `Bearer ${managerToken}`)
+      .send({ status: 'approved' })
+      .expect(200);
+  });
 });

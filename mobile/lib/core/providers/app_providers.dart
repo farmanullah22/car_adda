@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/api_constants.dart';
+import '../localization/app_strings.dart';
 import '../models/travel_models.dart';
 import '../network/demo_preview_data.dart';
 import '../network/dio_client.dart';
@@ -33,6 +34,36 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
 
 final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
   return ThemeModeNotifier(ref.read(storageServiceProvider));
+});
+
+class LanguageNotifier extends StateNotifier<String> {
+  final StorageService _storage;
+
+  LanguageNotifier(this._storage) : super('ur') {
+    _load();
+  }
+
+  Future<void> _load() async {
+    state = await _storage.getLanguage();
+  }
+
+  Future<void> setLanguage(String lang) async {
+    final normalized = lang == 'en' ? 'en' : 'ur';
+    state = normalized;
+    await _storage.setLanguage(normalized);
+  }
+
+  Future<void> toggle() async {
+    await setLanguage(state == 'ur' ? 'en' : 'ur');
+  }
+}
+
+final languageProvider = StateNotifierProvider<LanguageNotifier, String>((ref) {
+  return LanguageNotifier(ref.read(storageServiceProvider));
+});
+
+final stringsProvider = Provider<AppStrings>((ref) {
+  return AppStrings(ref.watch(languageProvider));
 });
 
 class ApiBaseUrlNotifier extends StateNotifier<String> {
@@ -126,6 +157,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
       });
       final token = res.data['data']['token'] as String;
       final user = AppUser.fromJson(res.data['data']['user'] as Map<String, dynamic>);
+      const allowedRoles = ['manager', 'monshi', 'driver', 'admin'];
+      if (!allowedRoles.contains(user.role)) {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'یہ ایپ صرف مردان اڈہ کے عملے (منیجر، منشی، ڈرائیور) کے لیے ہے۔',
+        );
+        return false;
+      }
       await _storage.saveToken(token);
       await _storage.saveRememberedIdentifier(rememberMe ? identifier.trim() : null);
       state = AuthState(status: AuthStatus.authenticated, user: user);
@@ -165,6 +204,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
       });
       final token = res.data['data']['token'] as String;
       final user = AppUser.fromJson(res.data['data']['user'] as Map<String, dynamic>);
+      const allowedRoles = ['manager', 'monshi', 'driver', 'admin'];
+      if (!allowedRoles.contains(user.role)) {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'یہ ایپ صرف مردان اڈہ کے عملے (منیجر، منشی، ڈرائیور) کے لیے ہے۔',
+        );
+        return false;
+      }
       await _storage.saveToken(token);
       state = AuthState(status: AuthStatus.authenticated, user: user);
       return true;

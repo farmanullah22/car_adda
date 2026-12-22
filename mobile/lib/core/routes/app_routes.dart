@@ -137,30 +137,30 @@ class AppRoutes {
         break;
       case helpSupport:
         page = const StaticInfoScreen(
-          title: 'Help & Support',
+          title: 'مدد اور سپورٹ • Mardan Adda',
           body:
-              'Car Adda 24/7 Passenger Support\n\nPhone: +92-51-111-227-233\nEmail: support@caradda.pk\n\nFor bus seat modifications or car pickup assistance, quote your Booking ID (e.g. BUS-... or CAR-...) when contacting our terminal desk.',
+              'مردان اڈہ ٹرانسپورٹ مینجمنٹ ہیلپ ڈیسک\n\nفون: +92-937-111-673\nای میل: support@mardanadda.pk\n\nیہ نظام صرف مردان اڈہ کے منیجر، منشی اور ڈرائیور حضرات کے لیے ہے۔ کسی بھی ٹرپ، باری یا پرچی کی رہنمائی کے لیے اڈہ آفس سے رابطہ کریں۔',
         );
         break;
       case aboutUs:
         page = const StaticInfoScreen(
-          title: 'About Car Adda',
+          title: 'مردان اڈہ • Mardan Adda',
           body:
-              'Car Adda is a unified intercity travel platform connecting passengers across Pakistan with verified Sleeper Coaches, Luxury Express Buses, and Personal/Chauffeur Car Rentals — all with transparent PKR pricing and instant digital QR ticketing.',
+              'مردان اڈہ ٹرانسپورٹ مینجمنٹ سسٹم بسوں، کوچز اور گاڑیوں کی آمد و رفت، کاؤنٹر ٹکٹنگ، باری لسٹ، ڈرائیور ڈیوٹی اور یومیہ حساب کتاب کے لیے تیار کیا گیا ہے۔',
         );
         break;
       case terms:
         page = const StaticInfoScreen(
-          title: 'Terms & Conditions',
+          title: 'قواعد و ضوابط • Terms',
           body:
-              '1. Passengers must carry a valid CNIC or passport at boarding.\n2. Bus cancellations 12+ hours before departure qualify for full refund; 4-12 hours qualify for 50% refund; under 4 hours are non-refundable.\n3. Self-drive car rentals require valid CNIC and driving license verification.\n4. Unpaid seat holds expire automatically after 15 minutes.',
+              '1. تمام کاؤنٹر بکنگز اور نقد وصولیاں منشی یا منیجر کے ذریعے تصدیق کی جائیں گی۔\n2. ڈرائیور حضرات روانگی سے پہلے مسافر فہرست اور گاڑی کی حالت چیک کریں۔\n3. سفر کے تمام اخراجات بل یا تفصیل کے ساتھ سسٹم میں درج کرنا لازمی ہے۔',
         );
         break;
       case privacy:
         page = const StaticInfoScreen(
-          title: 'Privacy Policy',
+          title: 'رازداری پالیسی • Privacy',
           body:
-              'Car Adda stores your name, email, phone number, and trip history solely to issue tickets, prevent duplicate seat bookings, and provide customer support. Passwords are salted and hashed with bcrypt, and authentication tokens are stored in encrypted device storage.',
+              'مردان اڈہ کا ڈیٹا صرف داخلی انتظامی امور، ٹرپ ریکارڈ اور حساب کتاب کے لیے محفوظ کیا جاتا ہے۔ عملے کے اکاؤنٹس صرف منیجر کی منظوری سے بنائے جاتے ہیں۔',
         );
         break;
       default:

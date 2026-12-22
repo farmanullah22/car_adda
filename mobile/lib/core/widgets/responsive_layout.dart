@@ -40,3 +40,45 @@ class ResponsiveCenter extends StatelessWidget {
     );
   }
 }
+
+/// Responsive grid builder that adapts columns smoothly from 320px phones to wide desktops.
+class ResponsiveGrid extends StatelessWidget {
+  final List<Widget> children;
+  final double minItemWidth;
+  final int maxColumns;
+  final double spacing;
+  final double mainAxisExtent;
+
+  const ResponsiveGrid({
+    super.key,
+    required this.children,
+    this.minItemWidth = 165,
+    this.maxColumns = 4,
+    this.spacing = 12,
+    this.mainAxisExtent = 132,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final rawCols = ((width + spacing) / (minItemWidth + spacing)).floor();
+        final cols = rawCols.clamp(1, maxColumns);
+
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: children.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: cols,
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: spacing,
+            mainAxisExtent: mainAxisExtent,
+          ),
+          itemBuilder: (_, index) => children[index],
+        );
+      },
+    );
+  }
+}

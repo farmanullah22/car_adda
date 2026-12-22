@@ -28,8 +28,11 @@ const getAllBookings = asyncHandler(async (req, res) => {
     statusFilter = { status: { $in: ['cancelled', 'expired'] } };
   }
 
+  const isManagement = ['admin', 'manager', 'monshi'].includes(req.user.role);
+  const ownerFilter = isManagement ? {} : { user: req.user._id };
+
   const [busBookings, carBookings] = await Promise.all([
-    BusBooking.find({ user: req.user._id, ...statusFilter })
+    BusBooking.find({ ...ownerFilter, ...statusFilter })
       .populate({
         path: 'schedule',
         populate: [
@@ -38,7 +41,7 @@ const getAllBookings = asyncHandler(async (req, res) => {
         ],
       })
       .sort({ createdAt: -1 }),
-    CarBooking.find({ user: req.user._id, ...statusFilter })
+    CarBooking.find({ ...ownerFilter, ...statusFilter })
       .populate('car')
       .sort({ createdAt: -1 }),
   ]);
@@ -57,7 +60,8 @@ const getBusBookingById = asyncHandler(async (req, res) => {
   if (!booking) {
     throw new AppError('Bus booking not found.', 404, 'BOOKING_NOT_FOUND');
   }
-  if (req.user.role !== 'admin' && String(booking.user) !== String(req.user._id)) {
+  const isManagement = ['admin', 'manager', 'monshi'].includes(req.user.role);
+  if (!isManagement && String(booking.user) !== String(req.user._id)) {
     throw new AppError('Access denied.', 403, 'FORBIDDEN');
   }
   const payment = await Payment.findOne({ bookingModel: 'BusBooking', bookingId: booking._id });
@@ -71,7 +75,7 @@ const cancelBusBookingHandler = asyncHandler(async (req, res) => {
   const result = await cancelBusBooking({
     bookingId: req.params.id,
     userId: req.user._id,
-    isAdmin: req.user.role === 'admin',
+    isAdmin: ['admin', 'manager', 'monshi'].includes(req.user.role),
     reason: req.body?.reason,
   });
   res.json({
@@ -103,7 +107,7 @@ const getCarBookingById = asyncHandler(async (req, res) => {
   if (!booking) {
     throw new AppError('Car booking not found.', 404, 'BOOKING_NOT_FOUND');
   }
-  if (req.user.role !== 'admin' && String(booking.user) !== String(req.user._id)) {
+  if (!['admin', 'manager', 'monshi'].includes(req.user.role) && String(booking.user) !== String(req.user._id)) {
     throw new AppError('Access denied.', 403, 'FORBIDDEN');
   }
   const payment = await Payment.findOne({ bookingModel: 'CarBooking', bookingId: booking._id });
@@ -117,7 +121,7 @@ const cancelCarBookingHandler = asyncHandler(async (req, res) => {
   const booking = await cancelCarBooking({
     bookingId: req.params.id,
     userId: req.user._id,
-    isAdmin: req.user.role === 'admin',
+    isAdmin: ['admin', 'manager', 'monshi'].includes(req.user.role),
     reason: req.body?.reason,
   });
   res.json({

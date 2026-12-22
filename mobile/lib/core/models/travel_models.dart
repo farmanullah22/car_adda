@@ -7,6 +7,9 @@ class AppUser {
   final String avatarUrl;
   final String city;
   final String cnicLast4;
+  final String licenseNumber;
+  final String assignedVehicle;
+  final bool isActive;
   final List<SavedPaymentMethod> savedPaymentMethods;
 
   AppUser({
@@ -18,6 +21,9 @@ class AppUser {
     required this.avatarUrl,
     required this.city,
     required this.cnicLast4,
+    this.licenseNumber = '',
+    this.assignedVehicle = '',
+    this.isActive = true,
     required this.savedPaymentMethods,
   });
 
@@ -27,10 +33,13 @@ class AppUser {
       fullName: json['fullName']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '',
-      role: json['role']?.toString() ?? 'customer',
+      role: json['role']?.toString() ?? 'monshi',
       avatarUrl: json['avatarUrl']?.toString() ?? '',
-      city: json['city']?.toString() ?? 'Peshawar',
+      city: json['city']?.toString() ?? 'Mardan',
       cnicLast4: json['cnicLast4']?.toString() ?? '',
+      licenseNumber: json['licenseNumber']?.toString() ?? '',
+      assignedVehicle: json['assignedVehicle']?.toString() ?? '',
+      isActive: json['isActive'] != false,
       savedPaymentMethods: (json['savedPaymentMethods'] as List<dynamic>? ?? [])
           .map((e) => SavedPaymentMethod.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -191,8 +200,15 @@ class BusScheduleModel {
   final int serviceChargePkr;
   final int availableSeats;
   final int totalSeats;
+  final int bookedSeats;
   final int startingPricePkr;
   final bool isFeatured;
+  final String status;
+  final int queueNumber;
+  final int addaCommissionPkr;
+  final String driverId;
+  final String driverName;
+  final String driverPhone;
 
   BusScheduleModel({
     required this.id,
@@ -205,15 +221,26 @@ class BusScheduleModel {
     required this.serviceChargePkr,
     required this.availableSeats,
     required this.totalSeats,
+    this.bookedSeats = 0,
     required this.startingPricePkr,
     required this.isFeatured,
+    this.status = 'scheduled',
+    this.queueNumber = 1,
+    this.addaCommissionPkr = 300,
+    this.driverId = '',
+    this.driverName = '',
+    this.driverPhone = '',
   });
 
   factory BusScheduleModel.fromJson(Map<String, dynamic> json) {
     final basePrice = (json['basePricePkr'] as num?)?.toInt() ?? 1500;
     final busMap = json['bus'] is Map<String, dynamic> ? json['bus'] as Map<String, dynamic> : <String, dynamic>{};
     final routeMap = json['route'] is Map<String, dynamic> ? json['route'] as Map<String, dynamic> : <String, dynamic>{};
+    final driverMap = json['driver'] is Map<String, dynamic> ? json['driver'] as Map<String, dynamic> : null;
     final busObj = BusModel.fromJson(busMap);
+    final total = (json['totalSeats'] as num?)?.toInt() ?? busObj.totalSeats;
+    final avail = (json['availableSeats'] as num?)?.toInt() ?? busObj.totalSeats;
+    final booked = (json['bookedSeats'] as num?)?.toInt() ?? (total - avail).clamp(0, total);
 
     return BusScheduleModel(
       id: json['_id']?.toString() ?? '',
@@ -224,10 +251,17 @@ class BusScheduleModel {
       basePricePkr: basePrice,
       taxRate: (json['taxRate'] as num?)?.toDouble() ?? 0.05,
       serviceChargePkr: (json['serviceChargePkr'] as num?)?.toInt() ?? 150,
-      availableSeats: (json['availableSeats'] as num?)?.toInt() ?? busObj.totalSeats,
-      totalSeats: (json['totalSeats'] as num?)?.toInt() ?? busObj.totalSeats,
+      availableSeats: avail,
+      totalSeats: total,
+      bookedSeats: booked,
       startingPricePkr: (json['startingPricePkr'] as num?)?.toInt() ?? basePrice,
       isFeatured: json['isFeatured'] == true,
+      status: json['status']?.toString() ?? 'scheduled',
+      queueNumber: (json['queueNumber'] as num?)?.toInt() ?? 1,
+      addaCommissionPkr: (json['addaCommissionPkr'] as num?)?.toInt() ?? 300,
+      driverId: driverMap?['_id']?.toString() ?? json['driver']?.toString() ?? '',
+      driverName: driverMap?['fullName']?.toString() ?? '',
+      driverPhone: driverMap?['phone']?.toString() ?? '',
     );
   }
 }
@@ -284,6 +318,7 @@ class CarModel {
   final bool selfDriveEligible;
   final int driverFeePerDayPkr;
   final String city;
+  final String registrationNumber;
   final List<String> images;
   final String primaryImage;
   final List<String> includedServices;
@@ -310,6 +345,7 @@ class CarModel {
     required this.selfDriveEligible,
     required this.driverFeePerDayPkr,
     required this.city,
+    this.registrationNumber = '',
     required this.images,
     required this.primaryImage,
     required this.includedServices,
@@ -338,6 +374,7 @@ class CarModel {
       selfDriveEligible: json['selfDriveEligible'] != false,
       driverFeePerDayPkr: (json['driverFeePerDayPkr'] as num?)?.toInt() ?? 2500,
       city: json['city']?.toString() ?? 'Islamabad',
+      registrationNumber: json['registrationNumber']?.toString() ?? '',
       images: (json['images'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
       primaryImage: json['primaryImage']?.toString() ?? 'asset:sedan_car',
       includedServices: (json['includedServices'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
@@ -387,6 +424,8 @@ class BusBookingModel {
   final BusScheduleModel? schedule;
   final List<String> seatNumbers;
   final List<Map<String, dynamic>> passengers;
+  final String contactName;
+  final String contactPhone;
   final int subtotalPkr;
   final int taxPkr;
   final int serviceChargePkr;
@@ -403,6 +442,8 @@ class BusBookingModel {
     this.schedule,
     required this.seatNumbers,
     required this.passengers,
+    this.contactName = '',
+    this.contactPhone = '',
     required this.subtotalPkr,
     required this.taxPkr,
     required this.serviceChargePkr,
@@ -425,6 +466,8 @@ class BusBookingModel {
       passengers: (json['passengers'] as List<dynamic>? ?? [])
           .whereType<Map<String, dynamic>>()
           .toList(),
+      contactName: json['contactName']?.toString() ?? '',
+      contactPhone: json['contactPhone']?.toString() ?? '',
       subtotalPkr: (json['subtotalPkr'] as num?)?.toInt() ?? 0,
       taxPkr: (json['taxPkr'] as num?)?.toInt() ?? 0,
       serviceChargePkr: (json['serviceChargePkr'] as num?)?.toInt() ?? 0,
@@ -534,6 +577,141 @@ class NotificationModel {
       category: json['category']?.toString() ?? 'booking',
       isRead: json['isRead'] == true,
       createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
+}
+
+class TripExpenseModel {
+  final String id;
+  final String driverName;
+  final String driverPhone;
+  final String vehicleLabel;
+  final String routeLabel;
+  final String category;
+  final int amountPkr;
+  final String notes;
+  final String status;
+  final DateTime createdAt;
+
+  TripExpenseModel({
+    required this.id,
+    required this.driverName,
+    required this.driverPhone,
+    required this.vehicleLabel,
+    required this.routeLabel,
+    required this.category,
+    required this.amountPkr,
+    required this.notes,
+    required this.status,
+    required this.createdAt,
+  });
+
+  factory TripExpenseModel.fromJson(Map<String, dynamic> json) {
+    final driverMap = json['driver'] is Map<String, dynamic> ? json['driver'] as Map<String, dynamic> : null;
+    final schedMap = json['schedule'] is Map<String, dynamic> ? json['schedule'] as Map<String, dynamic> : null;
+    final routeMap = schedMap?['route'] is Map<String, dynamic> ? schedMap!['route'] as Map<String, dynamic> : null;
+    final busMap = schedMap?['bus'] is Map<String, dynamic> ? schedMap!['bus'] as Map<String, dynamic> : null;
+    final routeText = routeMap != null ? '${routeMap['originCity']} → ${routeMap['destinationCity']}' : '';
+
+    return TripExpenseModel(
+      id: json['_id']?.toString() ?? '',
+      driverName: driverMap?['fullName']?.toString() ?? '',
+      driverPhone: driverMap?['phone']?.toString() ?? '',
+      vehicleLabel: (json['vehicleLabel']?.toString().isNotEmpty == true)
+          ? json['vehicleLabel'].toString()
+          : (busMap?['registrationNumber']?.toString() ?? ''),
+      routeLabel: routeText,
+      category: json['category']?.toString() ?? 'fuel',
+      amountPkr: (json['amountPkr'] as num?)?.toInt() ?? 0,
+      notes: json['notes']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'pending',
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
+}
+
+class ManifestPassengerModel {
+  final String bookingId;
+  final String bookingCode;
+  final String seatNumber;
+  final String name;
+  final String phone;
+  final String gender;
+  final String paymentStatus;
+  final int totalPkr;
+
+  ManifestPassengerModel({
+    required this.bookingId,
+    required this.bookingCode,
+    required this.seatNumber,
+    required this.name,
+    required this.phone,
+    required this.gender,
+    required this.paymentStatus,
+    required this.totalPkr,
+  });
+
+  factory ManifestPassengerModel.fromJson(Map<String, dynamic> json) {
+    return ManifestPassengerModel(
+      bookingId: json['bookingId']?.toString() ?? '',
+      bookingCode: json['bookingCode']?.toString() ?? '',
+      seatNumber: json['seatNumber']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      phone: json['phone']?.toString() ?? '',
+      gender: json['gender']?.toString() ?? 'Male',
+      paymentStatus: json['paymentStatus']?.toString() ?? 'pending_counter',
+      totalPkr: (json['totalPkr'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class ManagementSummaryModel {
+  final int totalRevenuePkr;
+  final int totalCommissionPkr;
+  final int totalExpensesPkr;
+  final int netRevenuePkr;
+  final int activeBuses;
+  final int activeCars;
+  final int activeRoutes;
+  final int totalSchedules;
+  final int totalBookings;
+  final int pendingExpensesCount;
+  final int managersCount;
+  final int monshisCount;
+  final int driversCount;
+
+  ManagementSummaryModel({
+    required this.totalRevenuePkr,
+    required this.totalCommissionPkr,
+    required this.totalExpensesPkr,
+    required this.netRevenuePkr,
+    required this.activeBuses,
+    required this.activeCars,
+    required this.activeRoutes,
+    required this.totalSchedules,
+    required this.totalBookings,
+    required this.pendingExpensesCount,
+    required this.managersCount,
+    required this.monshisCount,
+    required this.driversCount,
+  });
+
+  factory ManagementSummaryModel.fromJson(Map<String, dynamic> json) {
+    final staff = json['staffCounts'] is Map<String, dynamic> ? json['staffCounts'] as Map<String, dynamic> : {};
+    return ManagementSummaryModel(
+      totalRevenuePkr: (json['totalRevenuePkr'] as num?)?.toInt() ?? 0,
+      totalCommissionPkr: (json['totalCommissionPkr'] as num?)?.toInt() ?? 0,
+      totalExpensesPkr: (json['totalExpensesPkr'] as num?)?.toInt() ?? 0,
+      netRevenuePkr: (json['netRevenuePkr'] as num?)?.toInt() ?? 0,
+      activeBuses: (json['activeBuses'] as num?)?.toInt() ?? 0,
+      activeCars: (json['activeCars'] as num?)?.toInt() ?? 0,
+      activeRoutes: (json['activeRoutes'] as num?)?.toInt() ?? 0,
+      totalSchedules: (json['totalSchedules'] as num?)?.toInt() ?? 0,
+      totalBookings: (json['totalBookings'] as num?)?.toInt() ?? 0,
+      pendingExpensesCount: (json['pendingExpensesCount'] as num?)?.toInt() ?? 0,
+      managersCount: (staff['manager'] as num?)?.toInt() ?? 0,
+      monshisCount: (staff['monshi'] as num?)?.toInt() ?? 0,
+      driversCount: (staff['driver'] as num?)?.toInt() ?? 0,
     );
   }
 }
