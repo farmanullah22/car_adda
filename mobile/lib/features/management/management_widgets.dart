@@ -6,6 +6,7 @@ import '../../core/network/dio_client.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
+import 'management_providers.dart';
 
 class ManagementKpiCard extends StatelessWidget {
   final String title;
@@ -272,4 +273,124 @@ Future<void> showPassengerManifestSheet({
 
 String formatPkrUrdu(int amount, AppStrings s) {
   return '${AppFormatters.pkr(amount).replaceAll('PKR ', '')} ${s.pkr}';
+}
+
+class ManagementFilterBar extends StatefulWidget {
+  final ManagementFilter filter;
+  final AppStrings s;
+  final ValueChanged<ManagementFilter> onChanged;
+  final List<(String value, String label)>? statusOptions;
+
+  const ManagementFilterBar({
+    super.key,
+    required this.filter,
+    required this.s,
+    required this.onChanged,
+    this.statusOptions,
+  });
+
+  @override
+  State<ManagementFilterBar> createState() => _ManagementFilterBarState();
+}
+
+class _ManagementFilterBarState extends State<ManagementFilterBar> {
+  late final TextEditingController _searchCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchCtrl = TextEditingController(text: widget.filter.search);
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s;
+    final f = widget.filter;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _searchCtrl,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (val) => widget.onChanged(f.copyWith(search: val)),
+            onChanged: (val) {
+              if (val.isEmpty && f.search.isNotEmpty) {
+                widget.onChanged(f.copyWith(search: ''));
+              }
+            },
+            decoration: InputDecoration(
+              hintText: s.searchHint,
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_searchCtrl.text.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.clear_rounded, size: 18),
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        widget.onChanged(f.copyWith(search: ''));
+                      },
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    onPressed: () => widget.onChanged(f.copyWith(search: _searchCtrl.text)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final item in [
+                  ('all', s.allFilter),
+                  ('today', s.todayFilter),
+                  ('week', s.weekFilter),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(item.$2),
+                      selected: f.dateFilter == item.$1,
+                      labelStyle: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: f.dateFilter == item.$1 ? Colors.white : null,
+                      ),
+                      onSelected: (_) => widget.onChanged(f.copyWith(dateFilter: item.$1)),
+                    ),
+                  ),
+                if (widget.statusOptions != null)
+                  for (final opt in widget.statusOptions!)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(opt.$2),
+                        selected: f.statusFilter == opt.$1,
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: f.statusFilter == opt.$1 ? Colors.white : null,
+                        ),
+                        onSelected: (_) => widget.onChanged(f.copyWith(statusFilter: opt.$1)),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

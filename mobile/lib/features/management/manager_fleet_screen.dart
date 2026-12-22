@@ -6,84 +6,26 @@ import '../../core/providers/app_providers.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
+import 'management_providers.dart';
 import 'management_widgets.dart';
 
-class ManagerFleetScreen extends ConsumerStatefulWidget {
+class ManagerFleetScreen extends ConsumerWidget {
   const ManagerFleetScreen({super.key});
 
-  @override
-  ConsumerState<ManagerFleetScreen> createState() => _ManagerFleetScreenState();
-}
-
-class _ManagerFleetScreenState extends ConsumerState<ManagerFleetScreen> {
-  bool _loading = true;
-  String? _error;
-  List<BusScheduleModel> _schedules = [];
-  List<BusModel> _buses = [];
-  List<BusRouteModel> _routes = [];
-  List<CarModel> _cars = [];
-  List<AppUser> _drivers = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    final client = ref.read(dioClientProvider);
-    try {
-      final res = await Future.wait([
-        client.dio.get('/management/schedules'),
-        client.dio.get('/management/fleet'),
-      ]);
-      if (!mounted) return;
-      final schedList = res[0].data['data']['schedules'] as List<dynamic>? ?? [];
-      final fleet = res[1].data['data'] as Map<String, dynamic>;
-      setState(() {
-        _schedules = schedList.map((e) => BusScheduleModel.fromJson(e as Map<String, dynamic>)).toList();
-        _buses = (fleet['buses'] as List<dynamic>? ?? []).map((e) => BusModel.fromJson(e as Map<String, dynamic>)).toList();
-        _routes = (fleet['routes'] as List<dynamic>? ?? []).map((e) => BusRouteModel.fromJson(e as Map<String, dynamic>)).toList();
-        _cars = (fleet['cars'] as List<dynamic>? ?? []).map((e) => CarModel.fromJson(e as Map<String, dynamic>)).toList();
-        _drivers = (fleet['drivers'] as List<dynamic>? ?? []).map((e) => AppUser.fromJson(e as Map<String, dynamic>)).toList();
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = client.parseError(e).message;
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _updateScheduleStatus(String scheduleId, String status) async {
-    final client = ref.read(dioClientProvider);
-    try {
-      await client.dio.patch('/management/schedules/$scheduleId/status', data: {'status': status});
-      await _load();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(client.parseError(e).message), backgroundColor: AppColors.error),
-      );
-    }
-  }
-
-  Future<void> _showCreateScheduleDialog() async {
+  Future<void> _showCreateScheduleDialog(
+    BuildContext context,
+    WidgetRef ref,
+    ManagementFleetData fleet,
+  ) async {
     final s = ref.read(stringsProvider);
-    if (_buses.isEmpty || _routes.isEmpty) return;
-    String busId = _buses.first.id;
-    String routeId = _routes.first.id;
-    String driverId = _drivers.isNotEmpty ? _drivers.first.id : '';
+    if (fleet.buses.isEmpty || fleet.routes.isEmpty) return;
+    String busId = fleet.buses.first.id;
+    String routeId = fleet.routes.first.id;
+    String driverId = fleet.drivers.isNotEmpty ? fleet.drivers.first.id : '';
     final priceCtrl = TextEditingController(text: '1200');
     final commCtrl = TextEditingController(text: '300');
 
-    final ok = await showDialog<bool>(
+    await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
@@ -95,7 +37,7 @@ class _ManagerFleetScreenState extends ConsumerState<ManagerFleetScreen> {
                 DropdownButtonFormField<String>(
                   initialValue: routeId,
                   decoration: InputDecoration(labelText: s.t('روٹ', 'Route')),
-                  items: _routes
+                  items: fleet.routes
                       .map((r) => DropdownMenuItem(
                             value: r.id,
                             child: Text('${s.cityName(r.originCity)} → ${s.cityName(r.destinationCity)}'),
@@ -107,17 +49,17 @@ class _ManagerFleetScreenState extends ConsumerState<ManagerFleetScreen> {
                 DropdownButtonFormField<String>(
                   initialValue: busId,
                   decoration: InputDecoration(labelText: s.t('بس / کوچ', 'Bus / Coach')),
-                  items: _buses
+                  items: fleet.buses
                       .map((b) => DropdownMenuItem(value: b.id, child: Text('${b.name} (${b.registrationNumber})')))
                       .toList(),
                   onChanged: (v) => setS(() => busId = v ?? busId),
                 ),
-                if (_drivers.isNotEmpty) ...[
+                if (fleet.drivers.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
                     initialValue: driverId,
                     decoration: InputDecoration(labelText: s.roleLabel('driver')),
-                    items: _drivers
+                    items: fleet.drivers
                         .map((d) => DropdownMenuItem(value: d.id, child: Text(d.fullName)))
                         .toList(),
                     onChanged: (v) => setS(() => driverId = v ?? driverId),
@@ -139,23 +81,25 @@ class _ManagerFleetScreenState extends ConsumerState<ManagerFleetScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.cancel)),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.cancel)),
             ElevatedButton(
               onPressed: () async {
-                final client = ref.read(dioClientProvider);
                 try {
-                  await client.dio.post('/management/schedules', data: {
+                  await ref.read(managementSchedulesProvider.notifier).createSchedule({
                     'busId': busId,
                     'routeId': routeId,
                     'driverId': driverId.isEmpty ? null : driverId,
                     'basePricePkr': int.tryParse(priceCtrl.text) ?? 1200,
                     'addaCommissionPkr': int.tryParse(commCtrl.text) ?? 300,
                   });
-                  if (ctx.mounted) Navigator.of(ctx).pop(true);
+                  if (ctx.mounted) Navigator.of(ctx).pop();
                 } catch (e) {
                   if (ctx.mounted) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
-                      SnackBar(content: Text(client.parseError(e).message), backgroundColor: AppColors.error),
+                      SnackBar(
+                        content: Text(ref.read(dioClientProvider).parseError(e).message),
+                        backgroundColor: AppColors.error,
+                      ),
                     );
                   }
                 }
@@ -166,17 +110,16 @@ class _ManagerFleetScreenState extends ConsumerState<ManagerFleetScreen> {
         ),
       ),
     );
-    if (ok == true) _load();
   }
 
-  Future<void> _showAddBusDialog() async {
+  Future<void> _showAddBusDialog(BuildContext context, WidgetRef ref) async {
     final s = ref.read(stringsProvider);
     final nameCtrl = TextEditingController();
     final regCtrl = TextEditingController();
     final seatsCtrl = TextEditingController(text: '30');
     String busType = 'Standard';
 
-    final ok = await showDialog<bool>(
+    await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
@@ -208,22 +151,24 @@ class _ManagerFleetScreenState extends ConsumerState<ManagerFleetScreen> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.cancel)),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.cancel)),
             ElevatedButton(
               onPressed: () async {
-                final client = ref.read(dioClientProvider);
                 try {
-                  await client.dio.post('/management/buses', data: {
+                  await ref.read(managementFleetProvider.notifier).createBus({
                     'name': nameCtrl.text,
                     'registrationNumber': regCtrl.text,
                     'busType': busType,
                     'totalSeats': int.tryParse(seatsCtrl.text) ?? 30,
                   });
-                  if (ctx.mounted) Navigator.of(ctx).pop(true);
+                  if (ctx.mounted) Navigator.of(ctx).pop();
                 } catch (e) {
                   if (ctx.mounted) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
-                      SnackBar(content: Text(client.parseError(e).message), backgroundColor: AppColors.error),
+                      SnackBar(
+                        content: Text(ref.read(dioClientProvider).parseError(e).message),
+                        backgroundColor: AppColors.error,
+                      ),
                     );
                   }
                 }
@@ -234,12 +179,19 @@ class _ManagerFleetScreenState extends ConsumerState<ManagerFleetScreen> {
         ),
       ),
     );
-    if (ok == true) _load();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
+    final schedulesAsync = ref.watch(managementSchedulesProvider);
+    final fleetAsync = ref.watch(managementFleetProvider);
+    final filter = ref.watch(scheduleFilterProvider);
+
+    final schedulesCount = schedulesAsync.valueOrNull?.length ?? 0;
+    final busesCount = fleetAsync.valueOrNull?.buses.length ?? 0;
+    final routesCount = fleetAsync.valueOrNull?.routes.length ?? 0;
+    final carsCount = fleetAsync.valueOrNull?.cars.length ?? 0;
 
     return DefaultTabController(
       length: 4,
@@ -248,111 +200,177 @@ class _ManagerFleetScreenState extends ConsumerState<ManagerFleetScreen> {
           title: Text(s.navFleet),
           actions: [
             TextButton.icon(
-              onPressed: _showAddBusDialog,
+              onPressed: () => _showAddBusDialog(context, ref),
               icon: const Icon(Icons.add_rounded, size: 18),
               label: Text(s.t('نئی بس', 'Add Bus')),
             ),
-            IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
+            IconButton(
+              onPressed: () {
+                ref.read(managementSchedulesProvider.notifier).refresh();
+                ref.read(managementFleetProvider.notifier).refresh();
+              },
+              icon: const Icon(Icons.refresh_rounded),
+            ),
           ],
           bottom: TabBar(
             isScrollable: true,
             tabs: [
-              Tab(text: '${s.t('شیڈول / باری', 'Schedules')} (${_schedules.length})'),
-              Tab(text: '${s.t('بسیں / کوچ', 'Buses')} (${_buses.length})'),
-              Tab(text: '${s.t('روٹس', 'Routes')} (${_routes.length})'),
-              Tab(text: '${s.t('کاریں / وین', 'Cars')} (${_cars.length})'),
+              Tab(text: '${s.t('شیڈول / باری', 'Schedules')} ($schedulesCount)'),
+              Tab(text: '${s.t('بسیں / کوچ', 'Buses')} ($busesCount)'),
+              Tab(text: '${s.t('روٹس', 'Routes')} ($routesCount)'),
+              Tab(text: '${s.t('کاریں / وین', 'Cars')} ($carsCount)'),
             ],
           ),
         ),
         floatingActionButton: FloatingActionButton.extended(
           heroTag: 'manager_fleet_fab',
-          onPressed: _showCreateScheduleDialog,
+          onPressed: fleetAsync.valueOrNull == null
+              ? null
+              : () => _showCreateScheduleDialog(context, ref, fleetAsync.valueOrNull!),
           backgroundColor: AppColors.primaryNavy,
           foregroundColor: AppColors.goldenAccent,
           icon: const Icon(Icons.add_road_rounded),
           label: Text(s.t('نیا شیڈول', 'New Trip')),
         ),
-        body: _loading
-            ? const ManagementLoadingView(maxWidth: 960, count: 4)
-            : _error != null
-                ? ErrorStateView(message: _error!, onRetry: _load)
-                : TabBarView(
-                    children: [
-                      _buildSchedulesTab(s),
-                      _buildBusesTab(s),
-                      _buildRoutesTab(s),
-                      _buildCarsTab(s),
+        body: TabBarView(
+          children: [
+            Column(
+              children: [
+                ResponsiveCenter(
+                  maxWidth: 960,
+                  child: ManagementFilterBar(
+                    filter: filter,
+                    s: s,
+                    onChanged: (next) => ref.read(scheduleFilterProvider.notifier).state = next,
+                    statusOptions: [
+                      ('all', s.t('سب اسٹیٹس', 'All Status')),
+                      ('scheduled', s.scheduleStatus('scheduled')),
+                      ('boarding', s.scheduleStatus('boarding')),
+                      ('departed', s.scheduleStatus('departed')),
+                      ('completed', s.scheduleStatus('completed')),
                     ],
                   ),
-      ),
-    );
-  }
-
-  Widget _buildSchedulesTab(dynamic s) {
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ResponsiveCenter(
-        maxWidth: 960,
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-          itemCount: _schedules.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (_, i) {
-            final sch = _schedules[i];
-            return Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '#${sch.queueNumber} • ${s.cityName(sch.route.originCity)} → ${s.cityName(sch.route.destinationCity)}',
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
-                        ),
-                        StatusPill(label: s.scheduleStatus(sch.status), color: scheduleStatusColor(sch.status)),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text('${sch.bus.name} (${sch.bus.registrationNumber}) • ${AppFormatters.dateTime(sch.departureTime)}'),
-                    Text(
-                      '${s.t('ڈرائیور', 'Driver')}: ${sch.driverName.isEmpty ? s.t('مقرر نہیں', 'Unassigned') : sch.driverName} • ${s.booked}: ${sch.bookedSeats}/${sch.totalSeats}',
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        for (final st in ['boarding', 'departed', 'completed', 'cancelled'])
-                          ActionChip(
-                            label: Text(s.scheduleStatus(st), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                            onPressed: sch.status == st ? null : () => _updateScheduleStatus(sch.id, st),
-                          ),
-                      ],
-                    ),
-                  ],
                 ),
+                Expanded(
+                  child: schedulesAsync.when(
+                    loading: () => const ManagementLoadingView(maxWidth: 960, count: 4),
+                    error: (err, _) => ErrorStateView(
+                      message: ref.read(dioClientProvider).parseError(err).message,
+                      onRetry: () => ref.read(managementSchedulesProvider.notifier).refresh(),
+                    ),
+                    data: (schedules) => schedules.isEmpty
+                        ? EmptyStateView(
+                            icon: Icons.directions_bus_outlined,
+                            title: s.noData,
+                            subtitle: s.t('فلٹر تبدیل کر کے دوبارہ دیکھیں', 'Try adjusting your search or date filter'),
+                          )
+                        : RefreshIndicator(
+                            onRefresh: () => ref.read(managementSchedulesProvider.notifier).refresh(),
+                            child: ResponsiveCenter(
+                              maxWidth: 960,
+                              child: ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(16, 10, 16, 90),
+                                itemCount: schedules.length,
+                                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                                itemBuilder: (_, i) {
+                                  final sch = schedules[i];
+                                  return AnimatedEntrance(
+                                    index: i,
+                                    child: AppInteractiveCard(
+                                      padding: const EdgeInsets.all(14),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  '#${sch.queueNumber} • ${s.cityName(sch.route.originCity)} → ${s.cityName(sch.route.destinationCity)}',
+                                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                                                ),
+                                              ),
+                                              StatusPill(
+                                                label: s.scheduleStatus(sch.status),
+                                                color: scheduleStatusColor(sch.status),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text('${sch.bus.name} (${sch.bus.registrationNumber}) • ${AppFormatters.dateTime(sch.departureTime)}'),
+                                          Text(
+                                            '${s.t('ڈرائیور', 'Driver')}: ${sch.driverName.isEmpty ? s.t('مقرر نہیں', 'Unassigned') : sch.driverName} • ${s.booked}: ${sch.bookedSeats}/${sch.totalSeats}',
+                                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 6,
+                                            children: [
+                                              for (final st in ['boarding', 'departed', 'completed', 'cancelled'])
+                                                ActionChip(
+                                                  label: Text(s.scheduleStatus(st),
+                                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                                                  onPressed: sch.status == st
+                                                      ? null
+                                                      : () => ref
+                                                          .read(managementSchedulesProvider.notifier)
+                                                          .updateStatus(sch.id, st),
+                                                ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+            fleetAsync.when(
+              loading: () => const ManagementLoadingView(maxWidth: 960, count: 4),
+              error: (err, _) => ErrorStateView(
+                message: ref.read(dioClientProvider).parseError(err).message,
+                onRetry: () => ref.read(managementFleetProvider.notifier).refresh(),
               ),
-            );
-          },
+              data: (fleet) => _buildBusesTab(fleet.buses, s),
+            ),
+            fleetAsync.when(
+              loading: () => const ManagementLoadingView(maxWidth: 960, count: 4),
+              error: (err, _) => ErrorStateView(
+                message: ref.read(dioClientProvider).parseError(err).message,
+                onRetry: () => ref.read(managementFleetProvider.notifier).refresh(),
+              ),
+              data: (fleet) => _buildRoutesTab(fleet.routes, s),
+            ),
+            fleetAsync.when(
+              loading: () => const ManagementLoadingView(maxWidth: 960, count: 4),
+              error: (err, _) => ErrorStateView(
+                message: ref.read(dioClientProvider).parseError(err).message,
+                onRetry: () => ref.read(managementFleetProvider.notifier).refresh(),
+              ),
+              data: (fleet) => _buildCarsTab(fleet.cars, s),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildBusesTab(dynamic s) {
+  Widget _buildBusesTab(List<BusModel> buses, dynamic s) {
     return ResponsiveCenter(
       maxWidth: 960,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-        itemCount: _buses.length,
+        itemCount: buses.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) {
-          final b = _buses[i];
-          return Card(
+          final b = buses[i];
+          return AppInteractiveCard(
             child: ListTile(
               leading: const CircleAvatar(
                 backgroundColor: AppColors.primaryNavy,
@@ -367,16 +385,16 @@ class _ManagerFleetScreenState extends ConsumerState<ManagerFleetScreen> {
     );
   }
 
-  Widget _buildRoutesTab(dynamic s) {
+  Widget _buildRoutesTab(List<BusRouteModel> routes, dynamic s) {
     return ResponsiveCenter(
       maxWidth: 960,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-        itemCount: _routes.length,
+        itemCount: routes.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) {
-          final r = _routes[i];
-          return Card(
+          final r = routes[i];
+          return AppInteractiveCard(
             child: ListTile(
               leading: const CircleAvatar(
                 backgroundColor: AppColors.royalBlue,
@@ -392,16 +410,16 @@ class _ManagerFleetScreenState extends ConsumerState<ManagerFleetScreen> {
     );
   }
 
-  Widget _buildCarsTab(dynamic s) {
+  Widget _buildCarsTab(List<CarModel> cars, dynamic s) {
     return ResponsiveCenter(
       maxWidth: 960,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-        itemCount: _cars.length,
+        itemCount: cars.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) {
-          final c = _cars[i];
-          return Card(
+          final c = cars[i];
+          return AppInteractiveCard(
             child: ListTile(
               leading: const CircleAvatar(
                 backgroundColor: Color(0xFF0F766E),

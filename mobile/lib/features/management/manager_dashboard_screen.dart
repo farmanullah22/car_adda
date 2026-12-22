@@ -7,61 +7,17 @@ import '../../core/routes/app_routes.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
+import 'management_providers.dart';
 import 'management_widgets.dart';
 
-class ManagerDashboardScreen extends ConsumerStatefulWidget {
+class ManagerDashboardScreen extends ConsumerWidget {
   const ManagerDashboardScreen({super.key});
 
   @override
-  ConsumerState<ManagerDashboardScreen> createState() => _ManagerDashboardScreenState();
-}
-
-class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen> {
-  bool _loading = true;
-  String? _error;
-  ManagementSummaryModel? _summary;
-  List<BusScheduleModel> _schedules = [];
-  List<TripExpenseModel> _expenses = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    final client = ref.read(dioClientProvider);
-    try {
-      final res = await client.dio.get('/management/dashboard');
-      final data = res.data['data'] as Map<String, dynamic>;
-      if (!mounted) return;
-      setState(() {
-        _summary = ManagementSummaryModel.fromJson(data['summary'] as Map<String, dynamic>);
-        _schedules = (data['schedules'] as List<dynamic>? ?? [])
-            .map((e) => BusScheduleModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-        _expenses = (data['recentExpenses'] as List<dynamic>? ?? [])
-            .map((e) => TripExpenseModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = client.parseError(e).message;
-        _loading = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
     final user = ref.watch(authProvider).user;
+    final dashAsync = ref.watch(managerDashboardProvider);
     final isWide = MediaQuery.sizeOf(context).width >= 960;
 
     return Scaffold(
@@ -87,51 +43,56 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
             onPressed: () => Navigator.of(context).pushNamed(AppRoutes.settings),
             icon: const Icon(Icons.settings_outlined),
           ),
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
+          IconButton(
+            onPressed: () => ref.read(managerDashboardProvider.notifier).refresh(),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: _loading
-            ? const ManagementLoadingView(maxWidth: 1100, count: 4)
-            : _error != null
-                ? ErrorStateView(message: _error!, onRetry: _load)
-                : SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    child: ResponsiveCenter(
-                      maxWidth: 1120,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AnimatedEntrance(index: 0, child: _buildHeroBanner(s)),
-                          const SizedBox(height: 16),
-                          _buildKpiGrid(context, s),
-                          const SizedBox(height: 22),
-                          if (isWide)
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(flex: 6, child: _buildSchedulesSection(context, s)),
-                                const SizedBox(width: 16),
-                                Expanded(flex: 5, child: _buildExpensesSection(context, s)),
-                              ],
-                            )
-                          else ...[
-                            _buildSchedulesSection(context, s),
-                            const SizedBox(height: 20),
-                            _buildExpensesSection(context, s),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
+      body: dashAsync.when(
+        loading: () => const ManagementLoadingView(maxWidth: 1100, count: 4),
+        error: (err, _) => ErrorStateView(
+          message: ref.read(dioClientProvider).parseError(err).message,
+          onRetry: () => ref.read(managerDashboardProvider.notifier).refresh(),
+        ),
+        data: (data) => RefreshIndicator(
+          onRefresh: () => ref.read(managerDashboardProvider.notifier).refresh(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            child: ResponsiveCenter(
+              maxWidth: 1120,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AnimatedEntrance(index: 0, child: _buildHeroBanner(s, data.summary)),
+                  const SizedBox(height: 16),
+                  _buildKpiGrid(s, data.summary),
+                  const SizedBox(height: 22),
+                  if (isWide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 6, child: _buildSchedulesSection(s, data.schedules)),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 5, child: _buildExpensesSection(s, data.recentExpenses)),
+                      ],
+                    )
+                  else ...[
+                    _buildSchedulesSection(s, data.schedules),
+                    const SizedBox(height: 20),
+                    _buildExpensesSection(s, data.recentExpenses),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildHeroBanner(dynamic s) {
-    final sum = _summary;
+  Widget _buildHeroBanner(dynamic s, ManagementSummaryModel sum) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -164,7 +125,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
               ),
               const SizedBox(height: 6),
               Text(
-                '${s.t('خالص بچت', 'Net Balance')}: ${formatPkrUrdu(sum?.netRevenuePkr ?? 0, s)}',
+                '${s.t('خالص بچت', 'Net Balance')}: ${formatPkrUrdu(sum.netRevenuePkr, s)}',
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w900,
@@ -173,7 +134,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
               ),
               const SizedBox(height: 4),
               Text(
-                '${s.t('عملہ', 'Staff')}: ${sum?.managersCount ?? 0} ${s.roleLabel('manager')} • ${sum?.monshisCount ?? 0} ${s.roleLabel('monshi')} • ${sum?.driversCount ?? 0} ${s.roleLabel('driver')}',
+                '${s.t('عملہ', 'Staff')}: ${sum.managersCount} ${s.roleLabel('manager')} • ${sum.monshisCount} ${s.roleLabel('monshi')} • ${sum.driversCount} ${s.roleLabel('driver')}',
                 style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12.5),
               ),
             ],
@@ -194,7 +155,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  formatPkrUrdu(sum?.totalCommissionPkr ?? 0, s),
+                  formatPkrUrdu(sum.totalCommissionPkr, s),
                   style: const TextStyle(
                     color: AppColors.goldenAccent,
                     fontWeight: FontWeight.w900,
@@ -209,8 +170,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
     );
   }
 
-  Widget _buildKpiGrid(BuildContext context, dynamic s) {
-    final sum = _summary;
+  Widget _buildKpiGrid(dynamic s, ManagementSummaryModel sum) {
     return ResponsiveGrid(
       minItemWidth: 165,
       maxColumns: 4,
@@ -220,46 +180,46 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
         ManagementKpiCard(
           index: 1,
           title: s.t('کل آمدنی', 'Total Revenue'),
-          value: formatPkrUrdu(sum?.totalRevenuePkr ?? 0, s),
+          value: formatPkrUrdu(sum.totalRevenuePkr, s),
           icon: Icons.payments_rounded,
           color: AppColors.success,
-          subtitle: '${sum?.totalBookings ?? 0} ${s.t('بکنگز', 'Bookings')}',
+          subtitle: '${sum.totalBookings} ${s.t('بکنگز', 'Bookings')}',
         ),
         ManagementKpiCard(
           index: 2,
           title: s.t('کل اخراجات', 'Total Expenses'),
-          value: formatPkrUrdu(sum?.totalExpensesPkr ?? 0, s),
+          value: formatPkrUrdu(sum.totalExpensesPkr, s),
           icon: Icons.receipt_long_rounded,
           color: AppColors.warning,
-          subtitle: '${sum?.pendingExpensesCount ?? 0} ${s.t('زیرِ غور', 'Pending')}',
+          subtitle: '${sum.pendingExpensesCount} ${s.t('زیرِ غور', 'Pending')}',
         ),
         ManagementKpiCard(
           index: 3,
           title: s.t('بسیں اور گاڑیاں', 'Active Fleet'),
-          value: '${(sum?.activeBuses ?? 0) + (sum?.activeCars ?? 0)}',
+          value: '${sum.activeBuses + sum.activeCars}',
           icon: Icons.directions_bus_rounded,
           color: AppColors.royalBlue,
-          subtitle: '${sum?.activeBuses ?? 0} ${s.t('بسیں', 'Buses')} • ${sum?.activeCars ?? 0} ${s.t('کاریں', 'Cars')}',
+          subtitle: '${sum.activeBuses} ${s.t('بسیں', 'Buses')} • ${sum.activeCars} ${s.t('کاریں', 'Cars')}',
         ),
         ManagementKpiCard(
           index: 4,
           title: s.t('روٹس اور شیڈول', 'Routes & Trips'),
-          value: '${sum?.totalSchedules ?? 0}',
+          value: '${sum.totalSchedules}',
           icon: Icons.alt_route_rounded,
           color: AppColors.primaryNavy,
-          subtitle: '${sum?.activeRoutes ?? 0} ${s.t('روٹس', 'Routes')}',
+          subtitle: '${sum.activeRoutes} ${s.t('روٹس', 'Routes')}',
         ),
       ],
     );
   }
 
-  Widget _buildSchedulesSection(BuildContext context, dynamic s) {
+  Widget _buildSchedulesSection(dynamic s, List<BusScheduleModel> schedules) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(title: s.t('آج کی روانگی و باری لسٹ', 'Active Dispatch & Queue')),
         const SizedBox(height: 10),
-        if (_schedules.isEmpty)
+        if (schedules.isEmpty)
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -267,7 +227,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
             ),
           )
         else
-          ..._schedules.take(6).toList().asMap().entries.map(
+          ...schedules.take(6).toList().asMap().entries.map(
                 (entry) => AnimatedEntrance(
                   index: entry.key + 2,
                   child: _buildScheduleRow(entry.value, s),
@@ -277,13 +237,13 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
     );
   }
 
-  Widget _buildExpensesSection(BuildContext context, dynamic s) {
+  Widget _buildExpensesSection(dynamic s, List<TripExpenseModel> expenses) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(title: s.t('ڈرائیورز کے حالیہ اخراجات', 'Recent Driver Expenses')),
         const SizedBox(height: 10),
-        if (_expenses.isEmpty)
+        if (expenses.isEmpty)
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -291,7 +251,7 @@ class _ManagerDashboardScreenState extends ConsumerState<ManagerDashboardScreen>
             ),
           )
         else
-          ..._expenses.take(5).toList().asMap().entries.map(
+          ...expenses.take(5).toList().asMap().entries.map(
                 (entry) => AnimatedEntrance(
                   index: entry.key + 2,
                   child: _buildExpenseRow(entry.value, s),

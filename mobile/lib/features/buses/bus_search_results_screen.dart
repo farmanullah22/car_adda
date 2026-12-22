@@ -143,15 +143,17 @@ class _BusSearchResultsScreenState extends ConsumerState<BusSearchResultsScreen>
   @override
   Widget build(BuildContext context) {
     final apiBase = ref.watch(apiBaseUrlProvider);
+    final s = ref.watch(stringsProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('$_originCity → $_destinationCity', style: const TextStyle(fontSize: 17)),
+            Text('${s.cityName(_originCity)} → ${s.cityName(_destinationCity)}',
+                style: const TextStyle(fontSize: 17)),
             Text(
-              '$_passengers passenger${_passengers > 1 ? 's' : ''} • ${_schedules.length} buses found',
+              '$_passengers ${s.passengersLabel} • ${_schedules.length} ${s.t('بسیں دستیاب', 'buses found')}',
               style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ],
@@ -164,10 +166,10 @@ class _BusSearchResultsScreenState extends ConsumerState<BusSearchResultsScreen>
               setState(() => _sortBy = v);
               _search();
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'departure', child: Text('Earliest Departure')),
-              PopupMenuItem(value: 'price_asc', child: Text('Price: Low to High')),
-              PopupMenuItem(value: 'price_desc', child: Text('Price: High to Low')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'departure', child: Text(s.t('سب سے پہلے روانگی', 'Earliest Departure'))),
+              PopupMenuItem(value: 'price_asc', child: Text(s.t('کم کرایہ پہلے', 'Price: Low to High'))),
+              PopupMenuItem(value: 'price_desc', child: Text(s.t('زیادہ کرایہ پہلے', 'Price: High to Low'))),
             ],
           ),
         ],
@@ -213,10 +215,12 @@ class _BusSearchResultsScreenState extends ConsumerState<BusSearchResultsScreen>
                       : _schedules.isEmpty
                           ? EmptyStateView(
                               icon: Icons.directions_bus_outlined,
-                              title: 'No buses on this filter',
-                              subtitle:
-                                  'Try switching departure/destination cities or resetting the bus category filter.',
-                              actionLabel: 'Show All Buses',
+                              title: s.t('اس فلٹر پر کوئی بس موجود نہیں', 'No buses on this filter'),
+                              subtitle: s.t(
+                                'شہر تبدیل کر کے یا فلٹر ہٹا کر دوبارہ تلاش کریں۔',
+                                'Try switching departure/destination cities or resetting the bus category filter.',
+                              ),
+                              actionLabel: s.t('تمام بسیں دکھائیں', 'Show All Buses'),
                               onAction: () {
                                 setState(() => _selectedBusType = 'All');
                                 _search();
@@ -482,7 +486,7 @@ class _BusResultCard extends StatelessWidget {
                           minimumSize: const Size(122, 44),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
-                        child: const Text('View Seats'),
+                        child: Text(Directionality.of(context) == TextDirection.rtl ? 'سیٹیں دیکھیں' : 'View Seats'),
                       ),
                     ],
                   ),

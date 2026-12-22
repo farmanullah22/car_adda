@@ -9,7 +9,39 @@ const BusBooking = require('../models/BusBooking');
 const CarBooking = require('../models/CarBooking');
 const Payment = require('../models/Payment');
 const TripExpense = require('../models/TripExpense');
+const DailyClosing = require('../models/DailyClosing');
+const TripSettlement = require('../models/TripSettlement');
 const AppError = require('../utils/appError');
+
+function getDateBounds(dateFilter, explicitDate) {
+  if (explicitDate) {
+    const start = new Date(`${explicitDate}T00:00:00.000Z`);
+    if (!Number.isNaN(start.getTime())) {
+      const end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1);
+      return { $gte: start, $lte: end };
+    }
+  }
+  if (dateFilter === 'today') {
+    const now = new Date();
+    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0));
+    const end = new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1);
+    return { $gte: start, $lte: end };
+  }
+  if (dateFilter === 'week') {
+    const now = new Date();
+    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1, 0, 0, 0));
+    const end = new Date(start.getTime() + 8 * 24 * 60 * 60 * 1000 - 1);
+    return { $gte: start, $lte: end };
+  }
+  return null;
+}
+
+function matchesSearch(q, fields) {
+  if (!q) return true;
+  const needle = String(q).trim().toLowerCase();
+  if (!needle) return true;
+  return fields.some((f) => String(f || '').toLowerCase().includes(needle));
+}
 const asyncHandler = require('../utils/asyncHandler');
 const { ensureSeatsForSchedule } = require('../services/seatGeneratorService');
 
@@ -182,16 +214,31 @@ const toggleStaffActive = asyncHandler(async (req, res) => {
 
 const listSchedules = asyncHandler(async (req, res) => {
   const filter = {};
-  if (req.query.status) filter.status = req.query.status;
+  if (req.query.status && req.query.status !== 'all') filter.status = req.query.status;
+  const bounds = getDateBounds(req.query.dateFilter, req.query.date);
+  if (bounds) filter.departureTime = bounds;
+
   const schedules = await BusSchedule.find(filter)
     .populate({ path: 'bus', populate: { path: 'company' } })
     .populate('route')
     .populate('driver', 'fullName phone licenseNumber')
     .populate('monshi', 'fullName phone')
     .sort({ queueNumber: 1, departureTime: 1 })
-    .limit(80);
+    .limit(100);
 
-  const enriched = await enrichSchedulesWithSeats(schedules);
+  const search = req.query.search;
+  const filtered = schedules.filter((s) =>
+    matchesSearch(search, [
+      s.queueNumber,
+      s.bus?.name,
+      s.bus?.registrationNumber,
+      s.route?.originCity,
+      s.route?.destinationCity,
+      s.driver?.fullName,
+    ])
+  );
+
+  const enriched = await enrichSchedulesWithSeats(filtered);
   res.json({ success: true, data: { schedules: enriched } });
 });
 
@@ -351,23 +398,53 @@ const createCar = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: { car } });
 });
 
-const listBookings = asyncHandler(async (_req, res) => {
+const listBookings = asyncHandler(async (req, res) => {
+  const filter = {};
+  const bounds = getDateBounds(req.query.dateFilter, req.query.date);
+  if (bounds) filter.createdAt = bounds;
+  if (req.query.paymentStatus && req.query.paymentStatus !== 'all') {
+    filter.paymentStatus = req.query.paymentStatus;
+  }
+
   const [busBookings, carBookings] = await Promise.all([
-    BusBooking.find()
+    BusBooking.find(filter)
       .populate('user', 'fullName role phone')
       .populate({
         path: 'schedule',
         populate: [{ path: 'bus' }, { path: 'route' }, { path: 'driver', select: 'fullName phone' }],
       })
       .sort({ createdAt: -1 })
-      .limit(100),
-    CarBooking.find()
+      .limit(120),
+    CarBooking.find(filter)
       .populate('user', 'fullName role phone')
       .populate('car')
       .sort({ createdAt: -1 })
-      .limit(50),
+      .limit(60),
   ]);
-  res.json({ success: true, data: { busBookings, carBookings } });
+
+  const search = req.query.search;
+  const filteredBus = busBookings.filter((b) =>
+    matchesSearch(search, [
+      b.bookingCode,
+      b.contactName,
+      b.contactPhone,
+      b.schedule?.route?.originCity,
+      b.schedule?.route?.destinationCity,
+      b.schedule?.bus?.registrationNumber,
+      ...(b.seatNumbers || []),
+    ])
+  );
+  const filteredCar = carBookings.filter((c) =>
+    matchesSearch(search, [
+      c.bookingCode,
+      c.car?.name,
+      c.car?.registrationNumber,
+      c.pickupLocation,
+      c.destination,
+    ])
+  );
+
+  res.json({ success: true, data: { busBookings: filteredBus, carBookings: filteredCar } });
 });
 
 const settleCounterBooking = asyncHandler(async (req, res) => {
@@ -449,12 +526,29 @@ const getTripManifest = asyncHandler(async (req, res) => {
 
 const listExpenses = asyncHandler(async (req, res) => {
   const filter = req.user.role === 'driver' ? { driver: req.user._id } : {};
+  const bounds = getDateBounds(req.query.dateFilter, req.query.date);
+  if (bounds) filter.createdAt = bounds;
+  if (req.query.status && req.query.status !== 'all') filter.status = req.query.status;
+
   const expenses = await TripExpense.find(filter)
     .populate('driver', 'fullName phone')
     .populate({ path: 'schedule', populate: [{ path: 'route' }, { path: 'bus' }] })
     .sort({ createdAt: -1 })
-    .limit(80);
-  res.json({ success: true, data: { expenses } });
+    .limit(100);
+
+  const search = req.query.search;
+  const filtered = expenses.filter((e) =>
+    matchesSearch(search, [
+      e.driver?.fullName,
+      e.vehicleLabel,
+      e.category,
+      e.notes,
+      e.schedule?.route?.originCity,
+      e.schedule?.route?.destinationCity,
+    ])
+  );
+
+  res.json({ success: true, data: { expenses: filtered } });
 });
 
 const createExpense = asyncHandler(async (req, res) => {
@@ -496,6 +590,202 @@ const updateExpenseStatus = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { expense } });
 });
 
+async function computeRoznamchaSummary(dateKey) {
+  const bounds = getDateBounds(null, dateKey);
+  const [busBookings, carBookings, schedules, expenses] = await Promise.all([
+    BusBooking.find({
+      createdAt: bounds,
+      status: { $ne: 'cancelled' },
+      paymentStatus: 'paid',
+    }),
+    CarBooking.find({
+      createdAt: bounds,
+      status: { $ne: 'cancelled' },
+      paymentStatus: 'paid',
+    }),
+    BusSchedule.find({ departureTime: bounds }),
+    TripExpense.find({ createdAt: bounds, status: 'approved' }),
+  ]);
+
+  const busRevenuePkr = busBookings.reduce((s, b) => s + (b.totalPkr || 0), 0);
+  const carRevenuePkr = carBookings.reduce((s, c) => s + (c.totalPkr || 0), 0);
+  const totalCollectionPkr = busRevenuePkr + carRevenuePkr;
+  const addaCommissionPkr = schedules.reduce((s, sch) => s + (sch.addaCommissionPkr || 0), 0);
+  const approvedExpensesPkr = expenses.reduce((s, e) => s + (e.amountPkr || 0), 0);
+  const netCashHandoverPkr = totalCollectionPkr - approvedExpensesPkr;
+
+  return {
+    dateKey,
+    busRevenuePkr,
+    carRevenuePkr,
+    totalCollectionPkr,
+    addaCommissionPkr,
+    approvedExpensesPkr,
+    netCashHandoverPkr,
+    busBookingsCount: busBookings.length,
+    carBookingsCount: carBookings.length,
+  };
+}
+
+const getRoznamcha = asyncHandler(async (req, res) => {
+  const dateKey = (req.query.date && String(req.query.date).trim()) || new Date().toISOString().slice(0, 10);
+  const [liveSummary, closings] = await Promise.all([
+    computeRoznamchaSummary(dateKey),
+    DailyClosing.find()
+      .populate('closedBy', 'fullName role')
+      .populate('verifiedBy', 'fullName role')
+      .sort({ dateKey: -1, createdAt: -1 })
+      .limit(30),
+  ]);
+
+  res.json({ success: true, data: { liveSummary, closings } });
+});
+
+const submitRoznamcha = asyncHandler(async (req, res) => {
+  const dateKey = (req.body.dateKey && String(req.body.dateKey).trim()) || new Date().toISOString().slice(0, 10);
+  const summary = await computeRoznamchaSummary(dateKey);
+  const cashCountedPkr = Math.max(0, Number(req.body.cashCountedPkr ?? summary.netCashHandoverPkr) || 0);
+  const variancePkr = cashCountedPkr - summary.netCashHandoverPkr;
+
+  const closing = await DailyClosing.create({
+    dateKey,
+    closedBy: req.user._id,
+    busRevenuePkr: summary.busRevenuePkr,
+    carRevenuePkr: summary.carRevenuePkr,
+    totalCollectionPkr: summary.totalCollectionPkr,
+    addaCommissionPkr: summary.addaCommissionPkr,
+    approvedExpensesPkr: summary.approvedExpensesPkr,
+    netCashHandoverPkr: summary.netCashHandoverPkr,
+    cashCountedPkr,
+    variancePkr,
+    notes: req.body.notes || '',
+    status: 'submitted',
+  });
+
+  const populated = await DailyClosing.findById(closing._id)
+    .populate('closedBy', 'fullName role')
+    .populate('verifiedBy', 'fullName role');
+
+  res.status(201).json({ success: true, data: { closing: populated } });
+});
+
+const verifyRoznamcha = asyncHandler(async (req, res) => {
+  const closing = await DailyClosing.findByIdAndUpdate(
+    req.params.id,
+    {
+      $set: {
+        status: 'verified',
+        verifiedBy: req.user._id,
+        verifiedAt: new Date(),
+      },
+    },
+    { new: true }
+  )
+    .populate('closedBy', 'fullName role')
+    .populate('verifiedBy', 'fullName role');
+
+  if (!closing) throw new AppError('Daily closing record not found.', 404, 'NOT_FOUND');
+  res.json({ success: true, data: { closing } });
+});
+
+const listSettlements = asyncHandler(async (req, res) => {
+  const scheduleFilter = req.user.role === 'driver' ? { driver: req.user._id } : {};
+  const schedules = await BusSchedule.find(scheduleFilter)
+    .populate('bus', 'name registrationNumber')
+    .populate('route', 'originCity destinationCity')
+    .populate('driver', 'fullName phone')
+    .sort({ departureTime: -1 })
+    .limit(40);
+
+  const scheduleIds = schedules.map((s) => s._id);
+  const [bookings, expenses, existingSettlements] = await Promise.all([
+    BusBooking.find({ schedule: { $in: scheduleIds }, status: { $ne: 'cancelled' } }),
+    TripExpense.find({ schedule: { $in: scheduleIds }, status: { $ne: 'rejected' } }),
+    TripSettlement.find({ schedule: { $in: scheduleIds } })
+      .populate('settledBy', 'fullName'),
+  ]);
+
+  const fareBySchedule = new Map();
+  for (const b of bookings) {
+    const key = String(b.schedule);
+    fareBySchedule.set(key, (fareBySchedule.get(key) || 0) + (b.totalPkr || 0));
+  }
+  const expBySchedule = new Map();
+  for (const e of expenses) {
+    const key = String(e.schedule);
+    expBySchedule.set(key, (expBySchedule.get(key) || 0) + (e.amountPkr || 0));
+  }
+  const settlementBySchedule = new Map(existingSettlements.map((st) => [String(st.schedule), st]));
+
+  const settlements = schedules.map((sch) => {
+    const key = String(sch._id);
+    const saved = settlementBySchedule.get(key);
+    const grossFarePkr = saved ? saved.grossFarePkr : (fareBySchedule.get(key) || 0);
+    const addaCommissionPkr = saved ? saved.addaCommissionPkr : (sch.addaCommissionPkr || 0);
+    const driverExpensesPkr = saved ? saved.driverExpensesPkr : (expBySchedule.get(key) || 0);
+    const netDriverPayoutPkr = saved
+      ? saved.netDriverPayoutPkr
+      : grossFarePkr - addaCommissionPkr - driverExpensesPkr;
+
+    return {
+      _id: saved?._id || key,
+      scheduleId: sch._id,
+      queueNumber: sch.queueNumber,
+      departureTime: sch.departureTime,
+      scheduleStatus: sch.status,
+      route: sch.route,
+      bus: sch.bus,
+      driver: sch.driver,
+      grossFarePkr,
+      addaCommissionPkr,
+      driverExpensesPkr,
+      netDriverPayoutPkr,
+      status: saved ? saved.status : 'pending',
+      notes: saved?.notes || '',
+      settledAt: saved?.settledAt || null,
+      settledByName: saved?.settledBy?.fullName || '',
+    };
+  });
+
+  res.json({ success: true, data: { settlements } });
+});
+
+const settleTrip = asyncHandler(async (req, res) => {
+  const { scheduleId, notes } = req.body;
+  const schedule = await BusSchedule.findById(scheduleId);
+  if (!schedule) throw new AppError('Schedule not found.', 404, 'SCHEDULE_NOT_FOUND');
+
+  const [bookings, expenses] = await Promise.all([
+    BusBooking.find({ schedule: schedule._id, status: { $ne: 'cancelled' } }),
+    TripExpense.find({ schedule: schedule._id, status: { $ne: 'rejected' } }),
+  ]);
+
+  const grossFarePkr = bookings.reduce((s, b) => s + (b.totalPkr || 0), 0);
+  const addaCommissionPkr = schedule.addaCommissionPkr || 0;
+  const driverExpensesPkr = expenses.reduce((s, e) => s + (e.amountPkr || 0), 0);
+  const netDriverPayoutPkr = grossFarePkr - addaCommissionPkr - driverExpensesPkr;
+
+  const settlement = await TripSettlement.findOneAndUpdate(
+    { schedule: schedule._id },
+    {
+      $set: {
+        driver: schedule.driver || null,
+        settledBy: req.user._id,
+        grossFarePkr,
+        addaCommissionPkr,
+        driverExpensesPkr,
+        netDriverPayoutPkr,
+        notes: notes || '',
+        status: 'settled',
+        settledAt: new Date(),
+      },
+    },
+    { upsert: true, new: true }
+  );
+
+  res.status(201).json({ success: true, data: { settlement } });
+});
+
 module.exports = {
   getDashboard,
   listStaff,
@@ -515,4 +805,9 @@ module.exports = {
   listExpenses,
   createExpense,
   updateExpenseStatus,
+  getRoznamcha,
+  submitRoznamcha,
+  verifyRoznamcha,
+  listSettlements,
+  settleTrip,
 };

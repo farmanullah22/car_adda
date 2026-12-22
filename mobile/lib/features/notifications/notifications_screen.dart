@@ -68,11 +68,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(s.t('اطلاعات', 'Notifications')),
         actions: [
-          TextButton(onPressed: _markAllRead, child: const Text('Mark All Read')),
+          TextButton(
+            onPressed: _markAllRead,
+            child: Text(s.t('سب پڑھے ہوئے نشان زد کریں', 'Mark All Read')),
+          ),
         ],
       ),
       body: ResponsiveCenter(
@@ -82,10 +87,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           : _error != null
               ? ErrorStateView(message: _error!, onRetry: _load)
               : _items.isEmpty
-                  ? const EmptyStateView(
+                  ? EmptyStateView(
                       icon: Icons.notifications_none_rounded,
-                      title: 'All caught up',
-                      subtitle: 'Booking updates and travel offers will appear here.',
+                      title: s.t('کوئی نئی اطلاع نہیں', 'All caught up'),
+                      subtitle: s.t(
+                        'بکنگ اور ٹرپ اپڈیٹس یہاں نظر آئیں گی۔',
+                        'Booking updates and trip alerts will appear here.',
+                      ),
                     )
                   : RefreshIndicator(
                       onRefresh: _load,

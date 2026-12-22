@@ -6,66 +6,27 @@ import '../../core/providers/app_providers.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
+import 'management_providers.dart';
 import 'management_widgets.dart';
 
-class DriverExpensesScreen extends ConsumerStatefulWidget {
+class DriverExpensesScreen extends ConsumerWidget {
   const DriverExpensesScreen({super.key});
 
-  @override
-  ConsumerState<DriverExpensesScreen> createState() => _DriverExpensesScreenState();
-}
-
-class _DriverExpensesScreenState extends ConsumerState<DriverExpensesScreen> {
-  bool _loading = true;
-  String? _error;
-  List<TripExpenseModel> _expenses = [];
-  List<BusScheduleModel> _trips = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    final client = ref.read(dioClientProvider);
-    try {
-      final results = await Future.wait([
-        client.dio.get('/management/expenses'),
-        client.dio.get('/management/driver/trips'),
-      ]);
-      if (!mounted) return;
-      final expList = results[0].data['data']['expenses'] as List<dynamic>? ?? [];
-      final tripList = results[1].data['data']['trips'] as List<dynamic>? ?? [];
-      setState(() {
-        _expenses = expList.map((e) => TripExpenseModel.fromJson(e as Map<String, dynamic>)).toList();
-        _trips = tripList.map((e) => BusScheduleModel.fromJson(e as Map<String, dynamic>)).toList();
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = client.parseError(e).message;
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _showAddExpenseDialog() async {
+  Future<void> _showAddExpenseDialog(
+    BuildContext context,
+    WidgetRef ref,
+    List<BusScheduleModel> trips,
+  ) async {
     final s = ref.read(stringsProvider);
     String category = 'fuel';
-    String? scheduleId = _trips.isNotEmpty ? _trips.first.id : null;
+    String? scheduleId = trips.isNotEmpty ? trips.first.id : null;
     final vehicleCtrl = TextEditingController(
-      text: _trips.isNotEmpty ? _trips.first.bus.registrationNumber : '',
+      text: trips.isNotEmpty ? trips.first.bus.registrationNumber : '',
     );
     final amountCtrl = TextEditingController();
     final notesCtrl = TextEditingController();
 
-    final ok = await showDialog<bool>(
+    await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
@@ -74,11 +35,11 @@ class _DriverExpensesScreenState extends ConsumerState<DriverExpensesScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_trips.isNotEmpty) ...[
+                if (trips.isNotEmpty) ...[
                   DropdownButtonFormField<String>(
                     initialValue: scheduleId,
                     decoration: InputDecoration(labelText: s.t('متعلقہ ٹرپ', 'Trip')),
-                    items: _trips
+                    items: trips
                         .map((t) => DropdownMenuItem(
                               value: t.id,
                               child: Text('${s.cityName(t.route.originCity)} → ${s.cityName(t.route.destinationCity)}'),
@@ -87,7 +48,7 @@ class _DriverExpensesScreenState extends ConsumerState<DriverExpensesScreen> {
                     onChanged: (v) {
                       setS(() {
                         scheduleId = v;
-                        final match = _trips.where((t) => t.id == v).firstOrNull;
+                        final match = trips.where((t) => t.id == v).firstOrNull;
                         if (match != null) vehicleCtrl.text = match.bus.registrationNumber;
                       });
                     },
@@ -122,23 +83,25 @@ class _DriverExpensesScreenState extends ConsumerState<DriverExpensesScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.cancel)),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.cancel)),
             ElevatedButton(
               onPressed: () async {
-                final client = ref.read(dioClientProvider);
                 try {
-                  await client.dio.post('/management/expenses', data: {
+                  await ref.read(managementExpensesProvider.notifier).createExpense({
                     'scheduleId': scheduleId,
                     'vehicleLabel': vehicleCtrl.text,
                     'category': category,
                     'amountPkr': int.tryParse(amountCtrl.text) ?? 0,
                     'notes': notesCtrl.text,
                   });
-                  if (ctx.mounted) Navigator.of(ctx).pop(true);
+                  if (ctx.mounted) Navigator.of(ctx).pop();
                 } catch (e) {
                   if (ctx.mounted) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
-                      SnackBar(content: Text(client.parseError(e).message), backgroundColor: AppColors.error),
+                      SnackBar(
+                        content: Text(ref.read(dioClientProvider).parseError(e).message),
+                        backgroundColor: AppColors.error,
+                      ),
                     );
                   }
                 }
@@ -149,50 +112,75 @@ class _DriverExpensesScreenState extends ConsumerState<DriverExpensesScreen> {
         ),
       ),
     );
-    if (ok == true) _load();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
+    final filter = ref.watch(expenseFilterProvider);
+    final expensesAsync = ref.watch(managementExpensesProvider);
+    final trips = ref.watch(driverTripsProvider).valueOrNull ?? <BusScheduleModel>[];
 
     return Scaffold(
       appBar: AppBar(
         title: Text(s.t('سفر کے اخراجات', 'Trip Expenses')),
-        actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
+        actions: [
+          IconButton(
+            onPressed: () => ref.read(managementExpensesProvider.notifier).refresh(),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'driver_expenses_fab',
-        onPressed: _showAddExpenseDialog,
+        onPressed: () => _showAddExpenseDialog(context, ref, trips),
         backgroundColor: AppColors.primaryNavy,
         foregroundColor: AppColors.goldenAccent,
         icon: const Icon(Icons.add_rounded),
         label: Text(s.t('خرچ درج کریں', 'Add Expense')),
       ),
-      body: _loading
-          ? const ManagementLoadingView(maxWidth: 900, count: 4)
-          : _error != null
-              ? ErrorStateView(message: _error!, onRetry: _load)
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ResponsiveCenter(
-                    maxWidth: 900,
-                    child: _expenses.isEmpty
-                        ? EmptyStateView(
-                            icon: Icons.receipt_long_outlined,
-                            title: s.noData,
-                            subtitle: s.t('ابھی کوئی خرچ درج نہیں کیا گیا', 'No trip expenses logged yet'),
-                          )
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-                            itemCount: _expenses.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 10),
-                            itemBuilder: (_, i) {
-                              final exp = _expenses[i];
-                              return AnimatedEntrance(
-                                index: i,
-                                child: AppInteractiveCard(
-                                  child: ListTile(
+      body: Column(
+        children: [
+          ResponsiveCenter(
+            maxWidth: 900,
+            child: ManagementFilterBar(
+              filter: filter,
+              s: s,
+              onChanged: (next) => ref.read(expenseFilterProvider.notifier).state = next,
+              statusOptions: [
+                ('all', s.allFilter),
+                ('pending', s.expenseStatus('pending')),
+                ('approved', s.expenseStatus('approved')),
+              ],
+            ),
+          ),
+          Expanded(
+            child: expensesAsync.when(
+              loading: () => const ManagementLoadingView(maxWidth: 900, count: 4),
+              error: (err, _) => ErrorStateView(
+                message: ref.read(dioClientProvider).parseError(err).message,
+                onRetry: () => ref.read(managementExpensesProvider.notifier).refresh(),
+              ),
+              data: (expenses) => RefreshIndicator(
+                onRefresh: () => ref.read(managementExpensesProvider.notifier).refresh(),
+                child: ResponsiveCenter(
+                  maxWidth: 900,
+                  child: expenses.isEmpty
+                      ? EmptyStateView(
+                          icon: Icons.receipt_long_outlined,
+                          title: s.noData,
+                          subtitle: s.t('ابھی کوئی خرچ درج نہیں کیا گیا', 'No trip expenses logged yet'),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+                          itemCount: expenses.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (_, i) {
+                            final exp = expenses[i];
+                            return AnimatedEntrance(
+                              index: i,
+                              child: AppInteractiveCard(
+                                child: ListTile(
                                   leading: CircleAvatar(
                                     backgroundColor: expenseStatusColor(exp.status).withValues(alpha: 0.14),
                                     child: Icon(Icons.receipt_long_rounded, color: expenseStatusColor(exp.status)),
@@ -211,12 +199,16 @@ class _DriverExpensesScreenState extends ConsumerState<DriverExpensesScreen> {
                                     color: expenseStatusColor(exp.status),
                                   ),
                                 ),
-                                ),
-                              );
-                            },
-                          ),
-                  ),
+                              ),
+                            );
+                          },
+                        ),
                 ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

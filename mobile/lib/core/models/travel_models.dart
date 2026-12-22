@@ -715,3 +715,159 @@ class ManagementSummaryModel {
     );
   }
 }
+
+class RoznamchaSummaryModel {
+  final String dateKey;
+  final int busRevenuePkr;
+  final int carRevenuePkr;
+  final int totalCollectionPkr;
+  final int addaCommissionPkr;
+  final int approvedExpensesPkr;
+  final int netCashHandoverPkr;
+  final int busBookingsCount;
+  final int carBookingsCount;
+
+  RoznamchaSummaryModel({
+    required this.dateKey,
+    required this.busRevenuePkr,
+    required this.carRevenuePkr,
+    required this.totalCollectionPkr,
+    required this.addaCommissionPkr,
+    required this.approvedExpensesPkr,
+    required this.netCashHandoverPkr,
+    required this.busBookingsCount,
+    required this.carBookingsCount,
+  });
+
+  factory RoznamchaSummaryModel.fromJson(Map<String, dynamic> json) {
+    return RoznamchaSummaryModel(
+      dateKey: json['dateKey']?.toString() ?? '',
+      busRevenuePkr: (json['busRevenuePkr'] as num?)?.toInt() ?? 0,
+      carRevenuePkr: (json['carRevenuePkr'] as num?)?.toInt() ?? 0,
+      totalCollectionPkr: (json['totalCollectionPkr'] as num?)?.toInt() ?? 0,
+      addaCommissionPkr: (json['addaCommissionPkr'] as num?)?.toInt() ?? 0,
+      approvedExpensesPkr: (json['approvedExpensesPkr'] as num?)?.toInt() ?? 0,
+      netCashHandoverPkr: (json['netCashHandoverPkr'] as num?)?.toInt() ?? 0,
+      busBookingsCount: (json['busBookingsCount'] as num?)?.toInt() ?? 0,
+      carBookingsCount: (json['carBookingsCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class DailyClosingModel {
+  final String id;
+  final String dateKey;
+  final String closedByName;
+  final String verifiedByName;
+  final int totalCollectionPkr;
+  final int addaCommissionPkr;
+  final int approvedExpensesPkr;
+  final int netCashHandoverPkr;
+  final int cashCountedPkr;
+  final int variancePkr;
+  final String notes;
+  final String status;
+  final DateTime createdAt;
+
+  DailyClosingModel({
+    required this.id,
+    required this.dateKey,
+    required this.closedByName,
+    required this.verifiedByName,
+    required this.totalCollectionPkr,
+    required this.addaCommissionPkr,
+    required this.approvedExpensesPkr,
+    required this.netCashHandoverPkr,
+    required this.cashCountedPkr,
+    required this.variancePkr,
+    required this.notes,
+    required this.status,
+    required this.createdAt,
+  });
+
+  factory DailyClosingModel.fromJson(Map<String, dynamic> json) {
+    final closedMap = json['closedBy'] is Map<String, dynamic> ? json['closedBy'] as Map<String, dynamic> : null;
+    final verifiedMap = json['verifiedBy'] is Map<String, dynamic> ? json['verifiedBy'] as Map<String, dynamic> : null;
+    return DailyClosingModel(
+      id: json['_id']?.toString() ?? '',
+      dateKey: json['dateKey']?.toString() ?? '',
+      closedByName: closedMap?['fullName']?.toString() ?? '',
+      verifiedByName: verifiedMap?['fullName']?.toString() ?? '',
+      totalCollectionPkr: (json['totalCollectionPkr'] as num?)?.toInt() ?? 0,
+      addaCommissionPkr: (json['addaCommissionPkr'] as num?)?.toInt() ?? 0,
+      approvedExpensesPkr: (json['approvedExpensesPkr'] as num?)?.toInt() ?? 0,
+      netCashHandoverPkr: (json['netCashHandoverPkr'] as num?)?.toInt() ?? 0,
+      cashCountedPkr: (json['cashCountedPkr'] as num?)?.toInt() ?? 0,
+      variancePkr: (json['variancePkr'] as num?)?.toInt() ?? 0,
+      notes: json['notes']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'submitted',
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
+}
+
+class TripSettlementModel {
+  final String id;
+  final String scheduleId;
+  final int queueNumber;
+  final DateTime departureTime;
+  final String scheduleStatus;
+  final String originCity;
+  final String destinationCity;
+  final String busName;
+  final String busReg;
+  final String driverName;
+  final int grossFarePkr;
+  final int addaCommissionPkr;
+  final int driverExpensesPkr;
+  final int netDriverPayoutPkr;
+  final String status;
+  final String notes;
+  final String settledByName;
+
+  TripSettlementModel({
+    required this.id,
+    required this.scheduleId,
+    required this.queueNumber,
+    required this.departureTime,
+    required this.scheduleStatus,
+    required this.originCity,
+    required this.destinationCity,
+    required this.busName,
+    required this.busReg,
+    required this.driverName,
+    required this.grossFarePkr,
+    required this.addaCommissionPkr,
+    required this.driverExpensesPkr,
+    required this.netDriverPayoutPkr,
+    required this.status,
+    required this.notes,
+    required this.settledByName,
+  });
+
+  factory TripSettlementModel.fromJson(Map<String, dynamic> json) {
+    final route = json['route'] is Map<String, dynamic> ? json['route'] as Map<String, dynamic> : null;
+    final bus = json['bus'] is Map<String, dynamic> ? json['bus'] as Map<String, dynamic> : null;
+    final driver = json['driver'] is Map<String, dynamic> ? json['driver'] as Map<String, dynamic> : null;
+
+    return TripSettlementModel(
+      id: json['_id']?.toString() ?? '',
+      scheduleId: json['scheduleId']?.toString() ?? '',
+      queueNumber: (json['queueNumber'] as num?)?.toInt() ?? 1,
+      departureTime: DateTime.tryParse(json['departureTime']?.toString() ?? '') ?? DateTime.now(),
+      scheduleStatus: json['scheduleStatus']?.toString() ?? 'scheduled',
+      originCity: route?['originCity']?.toString() ?? '',
+      destinationCity: route?['destinationCity']?.toString() ?? '',
+      busName: bus?['name']?.toString() ?? '',
+      busReg: bus?['registrationNumber']?.toString() ?? '',
+      driverName: driver?['fullName']?.toString() ?? '',
+      grossFarePkr: (json['grossFarePkr'] as num?)?.toInt() ?? 0,
+      addaCommissionPkr: (json['addaCommissionPkr'] as num?)?.toInt() ?? 0,
+      driverExpensesPkr: (json['driverExpensesPkr'] as num?)?.toInt() ?? 0,
+      netDriverPayoutPkr: (json['netDriverPayoutPkr'] as num?)?.toInt() ?? 0,
+      status: json['status']?.toString() ?? 'pending',
+      notes: json['notes']?.toString() ?? '',
+      settledByName: json['settledByName']?.toString() ?? '',
+    );
+  }
+}

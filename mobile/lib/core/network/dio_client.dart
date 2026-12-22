@@ -56,21 +56,28 @@ class DioClient {
       if (data is Map && data['error'] is Map) {
         final err = data['error'] as Map;
         return ApiException(
-          err['message']?.toString() ?? 'Request failed',
+          err['message']?.toString() ?? 'درخواست مکمل نہیں ہو سکی',
           code: err['code']?.toString() ?? 'API_ERROR',
           statusCode: error.response?.statusCode,
+        );
+      }
+      if (error.response?.statusCode == 401) {
+        return ApiException(
+          'سیشن ختم ہو گیا ہے، براہِ کرم دوبارہ لاگ اِن کریں۔',
+          code: 'UNAUTHORIZED',
+          statusCode: 401,
         );
       }
       if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.connectionError ||
           error.type == DioExceptionType.receiveTimeout) {
         return ApiException(
-          'Unable to reach Car Adda server. Use Demo Account (demo@caradda.pk / Demo@12345) for offline design preview or check Settings > API Server URL.',
+          'مردان اڈہ سرور سے رابطہ نہیں ہو سکا۔ سیٹنگز میں Backend API لنک چیک کریں۔',
           code: 'NETWORK_UNREACHABLE',
         );
       }
       return ApiException(
-        error.message ?? 'Unexpected network error',
+        error.message ?? 'نیٹ ورک خرابی پیش آگئی',
         statusCode: error.response?.statusCode,
       );
     }

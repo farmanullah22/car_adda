@@ -24,7 +24,7 @@ class _CarSearchScreenState extends ConsumerState<CarSearchScreen> {
   List<CarModel> _cars = [];
 
   static const _categories = ['All', 'Economy', 'Sedan', 'SUV', 'Luxury', 'Family'];
-  static const _cities = ['All', 'Islamabad', 'Peshawar', 'Lahore', 'Swat'];
+  static const _cities = ['All', 'Mardan', 'Islamabad', 'Peshawar', 'Lahore', 'Swat'];
 
   @override
   void initState() {
@@ -65,9 +65,10 @@ class _CarSearchScreenState extends ConsumerState<CarSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final apiBase = ref.watch(apiBaseUrlProvider);
+    final s = ref.watch(stringsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Car Rentals & Chauffeurs')),
+      appBar: AppBar(title: Text(s.t('کار بکنگ اور ڈرائیور سروس', 'Car Rentals & Chauffeurs'))),
       body: ResponsiveCenter(
         maxWidth: 1020,
         child: Column(

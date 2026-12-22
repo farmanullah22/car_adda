@@ -171,4 +171,63 @@ class AppStrings {
   String get booked => t('بک شدہ', 'Booked');
   String get pkr => t('روپے', 'PKR');
   String get queueNo => t('باری نمبر', 'Queue #');
+
+  // Search & Counter Booking
+  String get fromCity => t('کہاں سے', 'From');
+  String get toCity => t('کہاں تک', 'To');
+  String get departure => t('روانگی', 'Departure');
+  String get returnLabel => t('واپسی', 'Return');
+  String get oneWay => t('یک طرفہ', 'One-Way');
+  String get roundTrip => t('دو طرفہ', 'Round-Trip');
+  String get busesTab => t('بسیں / کوچ', 'Buses');
+  String get carsTab => t('کاریں / وین', 'Cars');
+  String get searchBuses => t('بسیں تلاش کریں', 'Search Buses');
+  String get findCars => t('دستیاب کاریں دیکھیں', 'Find Available Cars');
+  String get selectDepartureCity => t('روانگی کا شہر منتخب کریں', 'Select Departure City');
+  String get selectDestinationCity => t('منزل کا شہر منتخب کریں', 'Select Destination City');
+  String get passengersLabel => t('مسافر', 'Passengers');
+  String get selectSeats => t('سیٹیں منتخب کریں', 'Select Seats');
+  String get selected => t('منتخب', 'Selected');
+  String get lowerBerth => t('نچلی سیٹ / برتھ', 'Lower Berth');
+  String get upperBerth => t('اوپری برتھ', 'Upper Berth');
+  String get passengerDetailsTitle => t('مسافر کی تفصیلات', 'Passenger Details');
+  String get walkInCustomerNote => t(
+        'کاؤنٹر مسافر کا نام اور موبائل نمبر درج کریں',
+        'Enter walk-in passenger name and phone number',
+      );
+  String get contactPhone => t('مسافر کا فون نمبر', 'Passenger Phone');
+  String get ticketEmailOptional => t('ای میل (اختیاری)', 'Email (Optional)');
+  String get fullName => t('مکمل نام', 'Full Name');
+  String get age => t('عمر', 'Age');
+  String get gender => t('جنس', 'Gender');
+  String get male => t('مرد', 'Male');
+  String get female => t('خاتون', 'Female');
+  String get otherGender => t('دیگر', 'Other');
+  String get reviewSummary => t('بکنگ خلاصہ دیکھیں', 'Review Booking Summary');
+  String get bookingSummaryTitle => t('بکنگ کا خلاصہ', 'Booking Summary');
+  String get fareBreakdown => t('کرایہ کی تفصیل', 'Fare Breakdown');
+  String get seatFare => t('سیٹ کرایہ', 'Seat Fare');
+  String get taxLabel => t('ٹیکس (5%)', 'Tax (5%)');
+  String get serviceCharge => t('سروس چارجز', 'Service Charge');
+  String get totalPayable => t('کل واجب الادا رقم', 'Total Payable');
+  String get proceedToPayment => t('ادائیگی کی طرف بڑھیں', 'Proceed to Payment');
+  String get paymentMethodTitle => t('ادائیگی کا طریقہ', 'Select Payment Method');
+  String get confirmCounterBooking => t('کاؤنٹر پرچی کنفرم کریں', 'Confirm Counter Parchi');
+  String get reservationConfirmed => t('بکنگ کنفرم ہو گئی!', 'Reservation Confirmed!');
+  String get bookingIdLabel => t('پرچی / بکنگ نمبر', 'Booking ID');
+  String get pdfTicket => t('PDF پرچی', 'PDF Parchi');
+  String get shareTicket => t('شیئر کریں', 'Share Ticket');
+  String get backToHome => t('ڈیش بورڈ پر واپس', 'Back to Dashboard');
+
+  // Filters, Roznamcha & Settlement
+  String get searchHint => t('تلاش کریں (نام، نمبر، شہر، کوڈ)...', 'Search (name, plate, city, code)...');
+  String get allFilter => t('سب', 'All');
+  String get todayFilter => t('آج', 'Today');
+  String get weekFilter => t('اس ہفتے', 'This Week');
+  String get roznamcha => t('روزنامچہ / ڈیلی کلوزنگ', 'Roznamcha (Daily Closing)');
+  String get tripSettlement => t('ڈرائیور ٹرپ حساب', 'Trip Settlement');
+  String get submitRoznamcha => t('آج کا روزنامچہ جمع کرائیں', 'Submit Daily Closing');
+  String get verifyRoznamcha => t('تصدیق کریں', 'Verify');
+  String get settleTrip => t('حساب مکمل کریں', 'Settle Trip');
+  String get settled => t('حساب مکمل', 'Settled');
 }

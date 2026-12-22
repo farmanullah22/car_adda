@@ -6,114 +6,95 @@ import '../../core/providers/app_providers.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
+import 'management_providers.dart';
 import 'management_widgets.dart';
 
-class MonshiBookingsScreen extends ConsumerStatefulWidget {
+class MonshiBookingsScreen extends ConsumerWidget {
   const MonshiBookingsScreen({super.key});
 
   @override
-  ConsumerState<MonshiBookingsScreen> createState() => _MonshiBookingsScreenState();
-}
-
-class _MonshiBookingsScreenState extends ConsumerState<MonshiBookingsScreen> {
-  bool _loading = true;
-  String? _error;
-  List<BusBookingModel> _busBookings = [];
-  List<CarBookingModel> _carBookings = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    final client = ref.read(dioClientProvider);
-    try {
-      final res = await client.dio.get('/management/bookings');
-      final data = res.data['data'] as Map<String, dynamic>;
-      if (!mounted) return;
-      setState(() {
-        _busBookings = (data['busBookings'] as List<dynamic>? ?? [])
-            .map((e) => BusBookingModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-        _carBookings = (data['carBookings'] as List<dynamic>? ?? [])
-            .map((e) => CarBookingModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = client.parseError(e).message;
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _settle(String id, String type) async {
-    final client = ref.read(dioClientProvider);
-    try {
-      await client.dio.put('/management/bookings/$id/settle', data: {'type': type});
-      await _load();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(client.parseError(e).message), backgroundColor: AppColors.error),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
+    final filter = ref.watch(bookingFilterProvider);
+    final bookingsAsync = ref.watch(managementBookingsProvider);
+    final busCount = bookingsAsync.valueOrNull?.busBookings.length ?? 0;
+    final carCount = bookingsAsync.valueOrNull?.carBookings.length ?? 0;
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.navBookings),
-          actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
+          actions: [
+            IconButton(
+              onPressed: () => ref.read(managementBookingsProvider.notifier).refresh(),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
           bottom: TabBar(
             tabs: [
-              Tab(text: '${s.t('بس ٹکٹ / پرچیاں', 'Bus Tickets')} (${_busBookings.length})'),
-              Tab(text: '${s.t('کار بکنگز', 'Car Bookings')} (${_carBookings.length})'),
+              Tab(text: '${s.t('بس ٹکٹ / پرچیاں', 'Bus Tickets')} ($busCount)'),
+              Tab(text: '${s.t('کار بکنگز', 'Car Bookings')} ($carCount)'),
             ],
           ),
         ),
-        body: _loading
-            ? const ManagementLoadingView(maxWidth: 920, count: 4)
-            : _error != null
-                ? ErrorStateView(message: _error!, onRetry: _load)
-                : TabBarView(
-                    children: [
-                      _buildBusList(s),
-                      _buildCarList(s),
-                    ],
-                  ),
+        body: Column(
+          children: [
+            ResponsiveCenter(
+              maxWidth: 920,
+              child: ManagementFilterBar(
+                filter: filter,
+                s: s,
+                onChanged: (next) => ref.read(bookingFilterProvider.notifier).state = next,
+                statusOptions: [
+                  ('all', s.allFilter),
+                  ('paid', s.paymentStatus('paid')),
+                  ('pending_counter', s.paymentStatus('pending_counter')),
+                ],
+              ),
+            ),
+            Expanded(
+              child: bookingsAsync.when(
+                loading: () => const ManagementLoadingView(maxWidth: 920, count: 4),
+                error: (err, _) => ErrorStateView(
+                  message: ref.read(dioClientProvider).parseError(err).message,
+                  onRetry: () => ref.read(managementBookingsProvider.notifier).refresh(),
+                ),
+                data: (data) => TabBarView(
+                  children: [
+                    _buildBusList(context, ref, data.busBookings, s),
+                    _buildCarList(ref, data.carBookings, s),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildBusList(dynamic s) {
-    if (_busBookings.isEmpty) return Center(child: Text(s.noData));
+  Widget _buildBusList(
+    BuildContext context,
+    WidgetRef ref,
+    List<BusBookingModel> busBookings,
+    dynamic s,
+  ) {
+    if (busBookings.isEmpty) return Center(child: Text(s.noData));
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => ref.read(managementBookingsProvider.notifier).refresh(),
       child: ResponsiveCenter(
         maxWidth: 920,
         child: ListView.separated(
           padding: const EdgeInsets.all(16),
-          itemCount: _busBookings.length,
+          itemCount: busBookings.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (_, i) {
-            final b = _busBookings[i];
+            final b = busBookings[i];
             final isPaid = b.paymentStatus == 'paid';
-            return Card(
-              child: Padding(
+            return AnimatedEntrance(
+              index: i,
+              child: AppInteractiveCard(
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,7 +149,8 @@ class _MonshiBookingsScreenState extends ConsumerState<MonshiBookingsScreen> {
                         ),
                         if (!isPaid && b.status != 'cancelled')
                           ElevatedButton.icon(
-                            onPressed: () => _settle(b.id, 'bus'),
+                            onPressed: () =>
+                                ref.read(managementBookingsProvider.notifier).settleBooking(b.id, 'bus'),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.success,
                               minimumSize: const Size(130, 38),
@@ -188,29 +170,32 @@ class _MonshiBookingsScreenState extends ConsumerState<MonshiBookingsScreen> {
     );
   }
 
-  Widget _buildCarList(dynamic s) {
-    if (_carBookings.isEmpty) return Center(child: Text(s.noData));
+  Widget _buildCarList(WidgetRef ref, List<CarBookingModel> carBookings, dynamic s) {
+    if (carBookings.isEmpty) return Center(child: Text(s.noData));
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => ref.read(managementBookingsProvider.notifier).refresh(),
       child: ResponsiveCenter(
         maxWidth: 920,
         child: ListView.separated(
           padding: const EdgeInsets.all(16),
-          itemCount: _carBookings.length,
+          itemCount: carBookings.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (_, i) {
-            final c = _carBookings[i];
+            final c = carBookings[i];
             final isPaid = c.paymentStatus == 'paid';
-            return Card(
+            return AppInteractiveCard(
               child: ListTile(
-                title: Text('${c.bookingCode} • ${c.car?.name ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                title: Text('${c.bookingCode} • ${c.car?.name ?? ''}',
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text('${c.pickupLocation} → ${c.destination}\n${formatPkrUrdu(c.totalPkr, s)}'),
                 isThreeLine: true,
                 trailing: isPaid
                     ? StatusPill(label: s.paymentStatus(c.paymentStatus), color: AppColors.success)
                     : ElevatedButton(
-                        onPressed: () => _settle(c.id, 'car'),
-                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, minimumSize: const Size(90, 36)),
+                        onPressed: () =>
+                            ref.read(managementBookingsProvider.notifier).settleBooking(c.id, 'car'),
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.success, minimumSize: const Size(90, 36)),
                         child: Text(s.settleCash, style: const TextStyle(fontSize: 12)),
                       ),
               ),

@@ -279,27 +279,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   alignment: WrapAlignment.spaceBetween,
                                   children: [
                                     SegmentedButton<String>(
-                                      segments: const [
+                                      segments: [
                                         ButtonSegment(
                                           value: 'bus',
-                                          label: Text('Buses'),
-                                          icon: Icon(Icons.directions_bus_rounded, size: 17),
+                                          label: Text(s.busesTab),
+                                          icon: const Icon(Icons.directions_bus_rounded, size: 17),
                                         ),
                                         ButtonSegment(
                                           value: 'car',
-                                          label: Text('Cars'),
-                                          icon: Icon(Icons.directions_car_rounded, size: 17),
+                                          label: Text(s.carsTab),
+                                          icon: const Icon(Icons.directions_car_rounded, size: 17),
                                         ),
                                       ],
                                       selected: {_searchMode},
-                                      onSelectionChanged: (s) =>
-                                          setState(() => _searchMode = s.first),
+                                      onSelectionChanged: (sel) =>
+                                          setState(() => _searchMode = sel.first),
                                     ),
                                     Wrap(
                                       spacing: 6,
                                       children: [
                                         ChoiceChip(
-                                          label: const Text('One-Way'),
+                                          label: Text(s.oneWay),
                                           selected: !_isRoundTrip,
                                           onSelected: (_) => setState(() {
                                             _isRoundTrip = false;
@@ -312,7 +312,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           ),
                                         ),
                                         ChoiceChip(
-                                          label: const Text('Round-Trip'),
+                                          label: Text(s.roundTrip),
                                           selected: _isRoundTrip,
                                           onSelected: (_) => setState(() {
                                             _isRoundTrip = true;
@@ -336,8 +336,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       Expanded(
                                         flex: 3,
                                         child: _LocationPickerTile(
-                                          label: 'From',
-                                          value: _fromCity,
+                                          label: s.fromCity,
+                                          value: s.cityName(_fromCity),
                                           icon: Icons.trip_origin_rounded,
                                           onTap: () => _pickCity(isOrigin: true),
                                         ),
@@ -354,8 +354,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       Expanded(
                                         flex: 3,
                                         child: _LocationPickerTile(
-                                          label: 'To',
-                                          value: _toCity,
+                                          label: s.toCity,
+                                          value: s.cityName(_toCity),
                                           icon: Icons.location_on_rounded,
                                           onTap: () => _pickCity(isOrigin: false),
                                         ),
@@ -364,7 +364,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       Expanded(
                                         flex: 2,
                                         child: _LocationPickerTile(
-                                          label: 'Departure',
+                                          label: s.departure,
                                           value: AppFormatters.dateCompact(_departureDate),
                                           icon: Icons.calendar_today_rounded,
                                           onTap: () => _pickDate(isReturn: false),
@@ -375,7 +375,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         flex: 2,
                                         child: _isRoundTrip
                                             ? _LocationPickerTile(
-                                                label: 'Return',
+                                                label: s.returnLabel,
                                                 value: AppFormatters.dateCompact(
                                                   _returnDate ?? _departureDate,
                                                 ),
@@ -397,8 +397,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     children: [
                                       Expanded(
                                         child: _LocationPickerTile(
-                                          label: 'From',
-                                          value: _fromCity,
+                                          label: s.fromCity,
+                                          value: s.cityName(_fromCity),
                                           icon: Icons.trip_origin_rounded,
                                           onTap: () => _pickCity(isOrigin: true),
                                         ),
@@ -426,8 +426,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       ),
                                       Expanded(
                                         child: _LocationPickerTile(
-                                          label: 'To',
-                                          value: _toCity,
+                                          label: s.toCity,
+                                          value: s.cityName(_toCity),
                                           icon: Icons.location_on_rounded,
                                           onTap: () => _pickCity(isOrigin: false),
                                         ),
@@ -439,7 +439,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     children: [
                                       Expanded(
                                         child: _LocationPickerTile(
-                                          label: 'Departure',
+                                          label: s.departure,
                                           value: AppFormatters.dateCompact(_departureDate),
                                           icon: Icons.calendar_today_rounded,
                                           onTap: () => _pickDate(isReturn: false),
@@ -449,7 +449,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       Expanded(
                                         child: _isRoundTrip
                                             ? _LocationPickerTile(
-                                                label: 'Return',
+                                                label: s.returnLabel,
                                                 value: AppFormatters.dateCompact(
                                                   _returnDate ?? _departureDate,
                                                 ),
@@ -473,30 +473,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   runSpacing: 6,
                                   children: [
                                     _QuickRouteChip(
-                                      label: 'Peshawar → Islamabad',
+                                      label: '${s.cityName('Mardan')} → ${s.cityName('Peshawar')}',
                                       onTap: () {
                                         setState(() {
-                                          _fromCity = 'Peshawar';
+                                          _fromCity = 'Mardan';
+                                          _toCity = 'Peshawar';
+                                        });
+                                        _searchBuses();
+                                      },
+                                    ),
+                                    _QuickRouteChip(
+                                      label: '${s.cityName('Mardan')} → ${s.cityName('Islamabad')}',
+                                      onTap: () {
+                                        setState(() {
+                                          _fromCity = 'Mardan';
                                           _toCity = 'Islamabad';
                                         });
                                         _searchBuses();
                                       },
                                     ),
                                     _QuickRouteChip(
-                                      label: 'Islamabad → Lahore',
+                                      label: '${s.cityName('Mardan')} → ${s.cityName('Swat')}',
                                       onTap: () {
                                         setState(() {
-                                          _fromCity = 'Islamabad';
-                                          _toCity = 'Lahore';
-                                        });
-                                        _searchBuses();
-                                      },
-                                    ),
-                                    _QuickRouteChip(
-                                      label: 'Peshawar → Swat',
-                                      onTap: () {
-                                        setState(() {
-                                          _fromCity = 'Peshawar';
+                                          _fromCity = 'Mardan';
                                           _toCity = 'Swat';
                                         });
                                         _searchBuses();
@@ -507,8 +507,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 const SizedBox(height: 14),
                                 AppPrimaryButton(
                                   label: _searchMode == 'car'
-                                      ? 'Find Available Cars'
-                                      : 'Search Buses',
+                                      ? s.findCars
+                                      : s.searchBuses,
                                   icon: Icons.search_rounded,
                                   onPressed: _executePrimarySearch,
                                 ),

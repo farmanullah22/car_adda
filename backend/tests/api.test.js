@@ -326,5 +326,42 @@ describe('Car Adda REST API Integration Tests', () => {
       .set('Authorization', `Bearer ${managerToken}`)
       .send({ status: 'approved' })
       .expect(200);
+
+    // Roznamcha (Daily Closing) flow: Monshi submits, Manager verifies
+    const rozGet = await request(app)
+      .get('/api/management/roznamcha')
+      .set('Authorization', `Bearer ${monshiToken}`)
+      .expect(200);
+    assert.ok(rozGet.body.data.liveSummary);
+
+    const rozPost = await request(app)
+      .post('/api/management/roznamcha')
+      .set('Authorization', `Bearer ${monshiToken}`)
+      .send({
+        cashCountedPkr: Math.max(0, rozGet.body.data.liveSummary.netCashHandoverPkr),
+        notes: 'Evening shift closing',
+      })
+      .expect(201);
+    assert.equal(rozPost.body.data.closing.status, 'submitted');
+
+    const rozVerify = await request(app)
+      .patch(`/api/management/roznamcha/${rozPost.body.data.closing._id}/verify`)
+      .set('Authorization', `Bearer ${managerToken}`)
+      .expect(200);
+    assert.equal(rozVerify.body.data.closing.status, 'verified');
+
+    // Driver Trip Settlement flow + search filter
+    const settleList = await request(app)
+      .get('/api/management/settlements')
+      .set('Authorization', `Bearer ${driverToken}`)
+      .expect(200);
+    assert.ok(settleList.body.data.settlements.length > 0);
+
+    const settleRes = await request(app)
+      .post('/api/management/settlements')
+      .set('Authorization', `Bearer ${managerToken}`)
+      .send({ scheduleId: settleList.body.data.settlements[0].scheduleId, notes: 'Settled at counter' })
+      .expect(201);
+    assert.equal(settleRes.body.data.settlement.status, 'settled');
   });
 });

@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/providers/app_providers.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
+import '../management/management_widgets.dart';
 
-class BookingConfirmationScreen extends StatelessWidget {
+class BookingConfirmationScreen extends ConsumerWidget {
   final Map<String, dynamic> args;
 
   const BookingConfirmationScreen({super.key, required this.args});
@@ -85,11 +88,12 @@ class BookingConfirmationScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
     final isBus = args['bookingType'] == 'bus';
     final booking = Map<String, dynamic>.from(args['booking'] as Map? ?? {});
     final payment = args['payment'] as Map<String, dynamic>?;
-    final bookingCode = booking['bookingCode']?.toString() ?? 'CA-BOOKING';
+    final bookingCode = booking['bookingCode']?.toString() ?? 'MA-PARCHI';
     final status = booking['status']?.toString() ?? 'confirmed';
     final paymentStatus = booking['paymentStatus']?.toString() ?? 'pending_counter';
     final totalPkr = (booking['totalPkr'] as num?)?.toInt() ?? 0;
@@ -100,145 +104,154 @@ class BookingConfirmationScreen extends StatelessWidget {
     final isConfirmed = status == 'confirmed';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Booking Ticket')),
+      appBar: AppBar(title: Text(s.t('پرچی / ٹکٹ', 'Counter Parchi / Ticket'))),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: ResponsiveCenter(
           maxWidth: 680,
           child: Column(
             children: [
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              gradient: AppColors.navyHeroGradient,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Column(
-              children: [
-                Icon(
-                  isConfirmed ? Icons.verified_rounded : Icons.schedule_rounded,
-                  color: AppColors.goldenAccent,
-                  size: 52,
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  gradient: AppColors.navyHeroGradient,
+                  borderRadius: BorderRadius.circular(24),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  isConfirmed ? 'Reservation Confirmed!' : 'Seats Held — Payment Pending',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Booking ID: $bookingCode',
-                  style: const TextStyle(
-                    color: AppColors.goldenAccent,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                  ),
-                ),
-                if (payment != null && payment['gatewayMessage'] != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    payment['gatewayMessage'].toString(),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.borderLight),
+                child: Column(
+                  children: [
+                    Icon(
+                      isConfirmed ? Icons.verified_rounded : Icons.schedule_rounded,
+                      color: AppColors.goldenAccent,
+                      size: 52,
                     ),
-                    child: QrImageView(
-                      data: qrData,
-                      size: 160,
-                      eyeStyle: const QrEyeStyle(
-                        eyeShape: QrEyeShape.square,
-                        color: AppColors.primaryNavy,
+                    const SizedBox(height: 12),
+                    Text(
+                      isConfirmed
+                          ? s.reservationConfirmed
+                          : s.t('سیٹیں ہولڈ ہیں — ادائیگی باقی ہے', 'Seats Held — Payment Pending'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Divider(),
-                  const SizedBox(height: 12),
-                  if (isBus) ...[
-                    _TicketRow(
-                      label: 'Route',
-                      value:
-                          '${booking['schedule']?['route']?['originCity'] ?? ''} → ${booking['schedule']?['route']?['destinationCity'] ?? ''}',
+                    const SizedBox(height: 6),
+                    Text(
+                      '${s.bookingIdLabel}: $bookingCode',
+                      style: const TextStyle(
+                        color: AppColors.goldenAccent,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    _TicketRow(
-                      label: 'Coach',
-                      value: booking['schedule']?['bus']?['name']?.toString() ?? 'Coach',
-                    ),
-                    _TicketRow(
-                      label: 'Seats',
-                      value: (booking['seatNumbers'] as List<dynamic>? ?? []).join(', '),
-                    ),
-                  ] else ...[
-                    _TicketRow(
-                      label: 'Vehicle',
-                      value: booking['car']?['name']?.toString() ?? 'Car',
-                    ),
-                    _TicketRow(
-                      label: 'Route',
-                      value: '${booking['pickupLocation'] ?? ''} → ${booking['destination'] ?? ''}',
-                    ),
-                    _TicketRow(
-                      label: 'Drive Mode',
-                      value: booking['withDriver'] == true ? 'With Chauffeur' : 'Self-Drive',
-                    ),
+                    if (payment != null && payment['gatewayMessage'] != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        payment['gatewayMessage'].toString(),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12),
+                      ),
+                    ],
                   ],
-                  _TicketRow(label: 'Payment Status', value: paymentStatus.toUpperCase()),
-                  _TicketRow(label: 'Total Amount', value: AppFormatters.pkr(totalPkr)),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.borderLight),
+                        ),
+                        child: QrImageView(
+                          data: qrData,
+                          size: 160,
+                          eyeStyle: const QrEyeStyle(
+                            eyeShape: QrEyeShape.square,
+                            color: AppColors.primaryNavy,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Divider(),
+                      const SizedBox(height: 12),
+                      if (isBus) ...[
+                        _TicketRow(
+                          label: s.t('روٹ', 'Route'),
+                          value:
+                              '${s.cityName(booking['schedule']?['route']?['originCity']?.toString() ?? '')} → ${s.cityName(booking['schedule']?['route']?['destinationCity']?.toString() ?? '')}',
+                        ),
+                        _TicketRow(
+                          label: s.t('کوچ / بس', 'Coach'),
+                          value: booking['schedule']?['bus']?['name']?.toString() ?? 'Coach',
+                        ),
+                        _TicketRow(
+                          label: s.seats,
+                          value: (booking['seatNumbers'] as List<dynamic>? ?? []).join(', '),
+                        ),
+                      ] else ...[
+                        _TicketRow(
+                          label: s.t('گاڑی', 'Vehicle'),
+                          value: booking['car']?['name']?.toString() ?? 'Car',
+                        ),
+                        _TicketRow(
+                          label: s.t('روٹ', 'Route'),
+                          value: '${booking['pickupLocation'] ?? ''} → ${booking['destination'] ?? ''}',
+                        ),
+                        _TicketRow(
+                          label: s.t('ڈرائیو موڈ', 'Drive Mode'),
+                          value: booking['withDriver'] == true
+                              ? s.t('ڈرائیور کے ساتھ', 'With Chauffeur')
+                              : s.t('بغیر ڈرائیور', 'Self-Drive'),
+                        ),
+                      ],
+                      _TicketRow(
+                        label: s.t('ادائیگی کا اسٹیٹس', 'Payment Status'),
+                        value: s.paymentStatus(paymentStatus),
+                      ),
+                      _TicketRow(
+                        label: s.t('کل رقم', 'Total Amount'),
+                        value: formatPkrUrdu(totalPkr, s),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _downloadPdf(context, booking, isBus),
+                      icon: const Icon(Icons.picture_as_pdf_rounded),
+                      label: Text(s.pdfTicket),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _shareTicket(booking, isBus),
+                      icon: const Icon(Icons.share_rounded),
+                      label: Text(s.shareTicket),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50)),
+                    ),
+                  ),
                 ],
               ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _downloadPdf(context, booking, isBus),
-                  icon: const Icon(Icons.picture_as_pdf_rounded),
-                  label: const Text('PDF Ticket'),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50)),
+              const SizedBox(height: 14),
+              AppPrimaryButton(
+                label: s.backToHome,
+                onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil(
+                  AppRoutes.mainShell,
+                  (_) => false,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _shareTicket(booking, isBus),
-                  icon: const Icon(Icons.share_rounded),
-                  label: const Text('Share Ticket'),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50)),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          AppPrimaryButton(
-            label: 'Back to Home',
-            onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil(
-              AppRoutes.mainShell,
-              (_) => false,
-            ),
-          ),
             ],
           ),
         ),

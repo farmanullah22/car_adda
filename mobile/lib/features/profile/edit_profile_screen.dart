@@ -63,8 +63,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit Profile')),
+      appBar: AppBar(title: Text(s.t('پروفائل میں ترمیم', 'Edit Profile'))),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -75,27 +77,31 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               children: [
             TextFormField(
               controller: _nameCtrl,
-              decoration: const InputDecoration(labelText: 'Full Name'),
-              validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your name' : null,
+              decoration: InputDecoration(labelText: s.fullName),
+              validator: (v) => (v == null || v.trim().length < 2)
+                  ? s.t('نام درج کریں', 'Enter your name')
+                  : null,
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _phoneCtrl,
-              decoration: const InputDecoration(labelText: 'Phone Number'),
-              validator: (v) => (v == null || v.trim().length < 7) ? 'Enter valid phone' : null,
+              decoration: InputDecoration(labelText: s.t('فون نمبر', 'Phone Number')),
+              validator: (v) => (v == null || v.trim().length < 7)
+                  ? s.t('درست فون نمبر درج کریں', 'Enter valid phone')
+                  : null,
             ),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: _city,
-              decoration: const InputDecoration(labelText: 'Home City'),
+              decoration: InputDecoration(labelText: s.t('شہر', 'Home City')),
               items: ApiConstants.pakistanCities
-                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                  .map((c) => DropdownMenuItem(value: c, child: Text(s.cityName(c))))
                   .toList(),
-              onChanged: (v) => setState(() => _city = v ?? 'Peshawar'),
+              onChanged: (v) => setState(() => _city = v ?? 'Mardan'),
             ),
             const SizedBox(height: 24),
             AppPrimaryButton(
-              label: 'Save Changes',
+              label: s.save,
               isLoading: _saving,
               onPressed: _save,
             ),

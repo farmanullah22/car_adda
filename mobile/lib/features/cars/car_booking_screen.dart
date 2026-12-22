@@ -35,11 +35,10 @@ class _CarBookingScreenState extends ConsumerState<CarBookingScreen> {
   @override
   void initState() {
     super.initState();
-    final user = ref.read(authProvider).user;
-    _pickupCtrl = TextEditingController(text: '${widget.car.city} City Center');
-    _nameCtrl = TextEditingController(text: user?.fullName ?? '');
-    _phoneCtrl = TextEditingController(text: user?.phone ?? '+92');
-    _emailCtrl = TextEditingController(text: user?.email ?? '');
+    _pickupCtrl = TextEditingController(text: '${widget.car.city} Adda');
+    _nameCtrl = TextEditingController();
+    _phoneCtrl = TextEditingController();
+    _emailCtrl = TextEditingController();
     _withDriver = widget.car.driverAvailable;
   }
 
@@ -119,6 +118,7 @@ class _CarBookingScreenState extends ConsumerState<CarBookingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
     final basePrice = widget.car.pricePerDayPkr * _days;
     final driverFee = _withDriver ? widget.car.driverFeePerDayPkr * _days : 0;
     final tax = ((basePrice + driverFee) * 0.05).round();
@@ -126,7 +126,7 @@ class _CarBookingScreenState extends ConsumerState<CarBookingScreen> {
     final total = basePrice + driverFee + tax + serviceCharge;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Reserve Your Ride')),
+      appBar: AppBar(title: Text(s.t('گاڑی بکنگ فارم', 'Reserve Your Ride'))),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(

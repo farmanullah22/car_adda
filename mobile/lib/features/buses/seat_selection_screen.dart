@@ -84,15 +84,16 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
     final isSleeper = widget.schedule.bus.busType == 'Sleeper' ||
         widget.schedule.bus.layoutType == 'sleeper_2x1';
     final deckSeats = isSleeper
-        ? _seats.where((s) => s.deck == _selectedDeck).toList()
+        ? _seats.where((seat) => seat.deck == _selectedDeck).toList()
         : _seats;
 
     final Map<int, List<BusSeatModel>> rowsMap = {};
-    for (final s in deckSeats) {
-      rowsMap.putIfAbsent(s.row, () => []).add(s);
+    for (final seat in deckSeats) {
+      rowsMap.putIfAbsent(seat.row, () => []).add(seat);
     }
     final sortedRows = rowsMap.keys.toList()..sort();
 
@@ -101,9 +102,9 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Select Seats', style: TextStyle(fontSize: 17)),
+            Text(s.selectSeats, style: const TextStyle(fontSize: 17)),
             Text(
-              '${widget.schedule.route.originCity} → ${widget.schedule.route.destinationCity}',
+              '${s.cityName(widget.schedule.route.originCity)} → ${s.cityName(widget.schedule.route.destinationCity)}',
               style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ],
@@ -122,10 +123,10 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: const [
-                          _LegendItem(color: Colors.white, border: AppColors.borderLight, label: 'Available'),
-                          _LegendItem(color: AppColors.royalBlue, border: AppColors.royalBlue, label: 'Selected'),
-                          _LegendItem(color: Color(0xFFCBD5E1), border: Color(0xFF94A3B8), label: 'Booked'),
+                        children: [
+                          _LegendItem(color: Colors.white, border: AppColors.borderLight, label: s.available),
+                          _LegendItem(color: AppColors.royalBlue, border: AppColors.royalBlue, label: s.selected),
+                          _LegendItem(color: const Color(0xFFCBD5E1), border: const Color(0xFF94A3B8), label: s.booked),
                         ],
                       ),
                     ),
@@ -133,12 +134,12 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                         child: SegmentedButton<String>(
-                          segments: const [
-                            ButtonSegment(value: 'lower', label: Text('Lower Berth')),
-                            ButtonSegment(value: 'upper', label: Text('Upper Berth')),
+                          segments: [
+                            ButtonSegment(value: 'lower', label: Text(s.lowerBerth)),
+                            ButtonSegment(value: 'upper', label: Text(s.upperBerth)),
                           ],
                           selected: {_selectedDeck},
-                          onSelectionChanged: (s) => setState(() => _selectedDeck = s.first),
+                          onSelectionChanged: (sel) => setState(() => _selectedDeck = sel.first),
                         ),
                       ),
                     Expanded(
@@ -291,8 +292,8 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
                     children: [
                       Text(
                         _selectedSeats.isEmpty
-                            ? 'No seats selected'
-                            : 'Seats: ${_selectedSeats.map((s) => s.seatNumber).join(', ')}',
+                            ? s.t('کوئی سیٹ منتخب نہیں', 'No seats selected')
+                            : '${s.seats}: ${_selectedSeats.map((seat) => seat.seatNumber).join(', ')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -315,7 +316,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 170),
                     child: AppPrimaryButton(
-                      label: 'Continue',
+                      label: s.t('آگے بڑھیں', 'Continue'),
                       onPressed: _selectedSeats.isEmpty
                           ? null
                           : () => Navigator.of(context).pushNamed(

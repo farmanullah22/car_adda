@@ -18,6 +18,11 @@ const {
   listExpenses,
   createExpense,
   updateExpenseStatus,
+  getRoznamcha,
+  submitRoznamcha,
+  verifyRoznamcha,
+  listSettlements,
+  settleTrip,
 } = require('../controllers/managementController');
 const { protect, requireRole } = require('../middleware/authMiddleware');
 
@@ -48,5 +53,13 @@ router.get('/driver/trips', requireRole('driver', 'manager', 'admin'), getDriver
 router.get('/driver/trips/:scheduleId/manifest', requireRole('driver', 'manager', 'monshi', 'admin'), getTripManifest);
 router.get('/expenses', requireRole('driver', 'manager', 'admin'), listExpenses);
 router.post('/expenses', requireRole('driver', 'manager', 'admin'), createExpense);
+
+// Roznamcha (Daily Closing) & Driver Trip Settlements
+router.get('/roznamcha', requireRole('manager', 'monshi', 'admin'), getRoznamcha);
+router.post('/roznamcha', requireRole('manager', 'monshi', 'admin'), submitRoznamcha);
+router.patch('/roznamcha/:id/verify', requireRole('manager', 'admin'), verifyRoznamcha);
+
+router.get('/settlements', requireRole('manager', 'monshi', 'driver', 'admin'), listSettlements);
+router.post('/settlements', requireRole('manager', 'monshi', 'admin'), settleTrip);
 
 module.exports = router;
