@@ -8,6 +8,24 @@ const busSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    adda: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Adda',
+      default: null,
+      index: true,
+    },
+    stand: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Stand',
+      default: null,
+      index: true,
+    },
+    ownerDriver: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
     name: {
       type: String,
       required: true,
@@ -22,9 +40,30 @@ const busSchema = new mongoose.Schema(
     },
     busType: {
       type: String,
-      enum: ['Sleeper', 'Luxury', 'Standard', 'Executive'],
+      enum: ['Sleeper', 'Luxury', 'Standard', 'Executive', 'Hiace', 'Van', 'Coaster'],
       required: true,
       index: true,
+    },
+    vehicleModel: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    approvalStatus: {
+      type: String,
+      enum: ['approved', 'pending', 'rejected'],
+      default: 'approved',
+      index: true,
+    },
+    approvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    rejectionReason: {
+      type: String,
+      default: '',
+      trim: true,
     },
     layoutType: {
       type: String,

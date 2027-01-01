@@ -31,24 +31,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   static const List<_OnboardingSlide> _slides = [
     _OnboardingSlide(
-      badge: 'INTERCITY COACHES',
-      title: 'Book Your Journey',
+      badge: 'MULTI-ADDA OPERATIONS',
+      title: 'Mardan Adda Control',
       subtitle:
-          'Discover punctual standard and luxury coaches across Peshawar, Islamabad, Lahore, and Swat with transparent PKR fares.',
+          'Manage Bus Stands, Monshis, Drivers, and Vehicles across Mardan & Peshawar terminals with strict Adda-level data isolation.',
+      imageAsset: 'assets/images/mardan_adda.jpg',
+    ),
+    _OnboardingSlide(
+      badge: 'BARI & QUEUE SYSTEM',
+      title: 'Zero-Collision Dispatch',
+      subtitle:
+          'Assign unique stand queue numbers, mark coaches ready, track departures in real time, and issue instant counter Parchis.',
       imageAsset: 'assets/images/luxury_coach.jpg',
     ),
     _OnboardingSlide(
-      badge: 'NIGHT SLEEPER BERTHS',
-      title: 'Travel in Comfort',
+      badge: 'FINANCE & ROZNAMCHA',
+      title: 'Live Expenses & Hisab',
       subtitle:
-          'Experience premium upper and lower sleeper berths with privacy curtains, Wi-Fi, blankets, and onboard refreshments.',
-      imageAsset: 'assets/images/sleeper_bus.jpg',
-    ),
-    _OnboardingSlide(
-      badge: 'PRIVATE & CHAUFFEUR RIDES',
-      title: 'Book Your Ride',
-      subtitle:
-          'Reserve economy sedans, executive SUVs, or family cabins — self-drive or with a verified professional driver.',
+          'Record driver fuel, toll & maintenance bills, verify daily Roznamcha cash closings, and settle trips accurately in PKR.',
       imageAsset: 'assets/images/luxury_suv.jpg',
     ),
   ];
@@ -108,7 +108,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
-                        'CAR ADDA',
+                        'MARDAN ADDA',
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w900,

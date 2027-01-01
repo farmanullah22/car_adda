@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/models/travel_models.dart';
 import '../../core/providers/app_providers.dart';
@@ -12,89 +13,163 @@ import 'management_widgets.dart';
 class DriverExpensesScreen extends ConsumerWidget {
   const DriverExpensesScreen({super.key});
 
-  Future<void> _showAddExpenseDialog(
+  static const _categories = ['fuel', 'food', 'toll', 'maintenance', 'repair', 'parking', 'other'];
+
+  Future<void> _showExpenseDialog(
     BuildContext context,
     WidgetRef ref,
-    List<BusScheduleModel> trips,
-  ) async {
+    List<BusScheduleModel> trips, {
+    TripExpenseModel? existing,
+  }) async {
     final s = ref.read(stringsProvider);
-    String category = 'fuel';
+    final formKey = GlobalKey<FormState>();
+    String category = existing?.category ?? 'fuel';
     String? scheduleId = trips.isNotEmpty ? trips.first.id : null;
     final vehicleCtrl = TextEditingController(
-      text: trips.isNotEmpty ? trips.first.bus.registrationNumber : '',
+      text: existing?.vehicleLabel ?? (trips.isNotEmpty ? trips.first.bus.registrationNumber : (ref.read(authProvider).user?.assignedVehicle ?? '')),
     );
-    final amountCtrl = TextEditingController();
-    final notesCtrl = TextEditingController();
+    final amountCtrl = TextEditingController(text: existing != null ? '${existing.amountPkr}' : '');
+    final notesCtrl = TextEditingController(text: existing?.notes ?? '');
+    DateTime selectedDate = existing?.expenseDate ?? DateTime.now();
+    TimeOfDay selectedTime = TimeOfDay.now();
+    XFile? receiptFile;
 
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text(s.t('نیا خرچ درج کریں', 'Log Trip Expense')),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (trips.isNotEmpty) ...[
+          title: Text(existing != null ? s.t('خرچ میں ترمیم کریں', 'Edit Pending Expense') : s.t('نیا خرچ درج کریں', 'Log Trip Expense')),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (existing == null && trips.isNotEmpty) ...[
+                    DropdownButtonFormField<String>(
+                      initialValue: scheduleId,
+                      decoration: InputDecoration(labelText: s.t('متعلقہ ٹرپ', 'Trip')),
+                      items: trips
+                          .map((t) => DropdownMenuItem(
+                                value: t.id,
+                                child: Text('${s.cityName(t.route.originCity)} → ${s.cityName(t.route.destinationCity)}'),
+                              ))
+                          .toList(),
+                      onChanged: (v) {
+                        setS(() {
+                          scheduleId = v;
+                          final match = trips.where((t) => t.id == v).firstOrNull;
+                          if (match != null) vehicleCtrl.text = match.bus.registrationNumber;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   DropdownButtonFormField<String>(
-                    initialValue: scheduleId,
-                    decoration: InputDecoration(labelText: s.t('متعلقہ ٹرپ', 'Trip')),
-                    items: trips
-                        .map((t) => DropdownMenuItem(
-                              value: t.id,
-                              child: Text('${s.cityName(t.route.originCity)} → ${s.cityName(t.route.destinationCity)}'),
-                            ))
+                    initialValue: _categories.contains(category) ? category : 'fuel',
+                    decoration: InputDecoration(labelText: '${s.t('خرچ کی قسم', 'Category')} *'),
+                    items: _categories
+                        .map((c) => DropdownMenuItem(value: c, child: Text(s.expenseCategory(c))))
                         .toList(),
-                    onChanged: (v) {
-                      setS(() {
-                        scheduleId = v;
-                        final match = trips.where((t) => t.id == v).firstOrNull;
-                        if (match != null) vehicleCtrl.text = match.bus.registrationNumber;
-                      });
+                    onChanged: (v) => setS(() => category = v ?? 'fuel'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: vehicleCtrl,
+                    decoration: InputDecoration(labelText: s.t('گاڑی نمبر', 'Vehicle #')),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: amountCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: '${s.t('رقم (روپے)', 'Amount (PKR)')} *', hintText: 'e.g. 2500'),
+                    validator: (val) {
+                      final n = int.tryParse((val ?? '').trim());
+                      if (n == null || n <= 0) {
+                        return s.t('رقم 0 سے زیادہ ہونی چاہیے', 'Amount must be greater than zero');
+                      }
+                      return null;
                     },
                   ),
                   const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final picked = await showDatePicker(
+                              context: ctx,
+                              initialDate: selectedDate,
+                              firstDate: DateTime.now().subtract(const Duration(days: 60)),
+                              lastDate: DateTime.now().add(const Duration(days: 1)),
+                            );
+                            if (picked != null) setS(() => selectedDate = picked);
+                          },
+                          icon: const Icon(Icons.calendar_today_rounded, size: 15),
+                          label: Text(AppFormatters.dateCompact(selectedDate), overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final picked = await showTimePicker(context: ctx, initialTime: selectedTime);
+                            if (picked != null) setS(() => selectedTime = picked);
+                          },
+                          icon: const Icon(Icons.schedule_rounded, size: 15),
+                          label: Text(selectedTime.format(ctx), overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: notesCtrl,
+                    maxLines: 2,
+                    decoration: InputDecoration(labelText: s.t('تفصیل / نوٹ', 'Description / Notes')),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200);
+                      if (picked != null) setS(() => receiptFile = picked);
+                    },
+                    icon: const Icon(Icons.receipt_rounded, size: 17),
+                    label: Text(receiptFile != null ? receiptFile!.name : s.t('بل / رسید تصویر (اختیاری)', 'Receipt Photo (Optional)')),
+                  ),
                 ],
-                DropdownButtonFormField<String>(
-                  initialValue: category,
-                  decoration: InputDecoration(labelText: s.t('خرچ کی قسم', 'Category')),
-                  items: ['fuel', 'toll', 'maintenance', 'food', 'other']
-                      .map((c) => DropdownMenuItem(value: c, child: Text(s.expenseCategory(c))))
-                      .toList(),
-                  onChanged: (v) => setS(() => category = v ?? 'fuel'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: vehicleCtrl,
-                  decoration: InputDecoration(labelText: s.t('گاڑی نمبر', 'Vehicle #')),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: amountCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: s.t('رقم (روپے)', 'Amount (PKR)')),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: notesCtrl,
-                  decoration: InputDecoration(labelText: s.t('تفصیل / نوٹ', 'Notes')),
-                ),
-              ],
+              ),
             ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.cancel)),
             ElevatedButton(
               onPressed: () async {
+                if (!formKey.currentState!.validate()) return;
+                final payload = {
+                  if (existing == null) 'scheduleId': scheduleId,
+                  'vehicleLabel': vehicleCtrl.text.trim(),
+                  'category': category,
+                  'amountPkr': int.parse(amountCtrl.text.trim()),
+                  'expenseDate': selectedDate.toIso8601String(),
+                  'expenseTime': selectedTime.format(ctx),
+                  'notes': notesCtrl.text.trim(),
+                };
                 try {
-                  await ref.read(managementExpensesProvider.notifier).createExpense({
-                    'scheduleId': scheduleId,
-                    'vehicleLabel': vehicleCtrl.text,
-                    'category': category,
-                    'amountPkr': int.tryParse(amountCtrl.text) ?? 0,
-                    'notes': notesCtrl.text,
-                  });
-                  if (ctx.mounted) Navigator.of(ctx).pop();
+                  if (existing != null) {
+                    await ref.read(managementExpensesProvider.notifier).editExpense(existing.id, payload, receiptFile: receiptFile);
+                  } else {
+                    await ref.read(managementExpensesProvider.notifier).createExpense(payload, receiptFile: receiptFile);
+                  }
+                  if (ctx.mounted) {
+                    Navigator.of(ctx).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(s.t('خرچ کامیابی سے محفوظ ہو گیا', 'Expense saved')),
+                        backgroundColor: AppColors.success,
+                      ),
+                    );
+                  }
                 } catch (e) {
                   if (ctx.mounted) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
@@ -121,6 +196,16 @@ class DriverExpensesScreen extends ConsumerWidget {
     final expensesAsync = ref.watch(managementExpensesProvider);
     final trips = ref.watch(driverTripsProvider).valueOrNull ?? <BusScheduleModel>[];
 
+    final all = expensesAsync.valueOrNull ?? const <TripExpenseModel>[];
+    final todayKey = AppFormatters.isoDate(DateTime.now());
+    final monthKey = todayKey.substring(0, 7);
+    final todaySum = all
+        .where((e) => AppFormatters.isoDate(e.expenseDate) == todayKey)
+        .fold<int>(0, (sum, e) => sum + e.amountPkr);
+    final monthSum = all
+        .where((e) => AppFormatters.isoDate(e.expenseDate).startsWith(monthKey))
+        .fold<int>(0, (sum, e) => sum + e.amountPkr);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(s.t('سفر کے اخراجات', 'Trip Expenses')),
@@ -133,7 +218,7 @@ class DriverExpensesScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'driver_expenses_fab',
-        onPressed: () => _showAddExpenseDialog(context, ref, trips),
+        onPressed: () => _showExpenseDialog(context, ref, trips),
         backgroundColor: AppColors.primaryNavy,
         foregroundColor: AppColors.goldenAccent,
         icon: const Icon(Icons.add_rounded),
@@ -141,6 +226,33 @@ class DriverExpensesScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
+          ResponsiveCenter(
+            maxWidth: 900,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ManagementKpiCard(
+                      title: s.t('آج کے اخراجات', "Today's Expenses"),
+                      value: formatPkrUrdu(todaySum, s),
+                      icon: Icons.today_rounded,
+                      color: AppColors.warning,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ManagementKpiCard(
+                      title: s.t('ماہانہ اخراجات', 'Monthly Expenses'),
+                      value: formatPkrUrdu(monthSum, s),
+                      icon: Icons.calendar_month_rounded,
+                      color: AppColors.emeraldPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           ResponsiveCenter(
             maxWidth: 900,
             child: ManagementFilterBar(
@@ -151,6 +263,7 @@ class DriverExpensesScreen extends ConsumerWidget {
                 ('all', s.allFilter),
                 ('pending', s.expenseStatus('pending')),
                 ('approved', s.expenseStatus('approved')),
+                ('rejected', s.expenseStatus('rejected')),
               ],
             ),
           ),
@@ -187,16 +300,27 @@ class DriverExpensesScreen extends ConsumerWidget {
                                   ),
                                   title: Text(
                                     '${s.expenseCategory(exp.category)} — ${formatPkrUrdu(exp.amountPkr, s)}',
-                                    style: const TextStyle(fontWeight: FontWeight.w800),
+                                    style: const TextStyle(fontWeight: FontWeight.w700),
                                   ),
                                   subtitle: Text(
-                                    '${exp.vehicleLabel} • ${AppFormatters.dateTime(exp.createdAt)}'
+                                    '${exp.vehicleLabel} • ${AppFormatters.dateShort(exp.expenseDate)}${exp.expenseTime.isNotEmpty ? ' • ${exp.expenseTime}' : ''}'
                                     '${exp.notes.isNotEmpty ? '\n${exp.notes}' : ''}',
                                   ),
                                   isThreeLine: exp.notes.isNotEmpty,
-                                  trailing: StatusPill(
-                                    label: s.expenseStatus(exp.status),
-                                    color: expenseStatusColor(exp.status),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (exp.status == 'pending')
+                                        IconButton(
+                                          icon: const Icon(Icons.edit_outlined, size: 19),
+                                          tooltip: s.t('ترمیم', 'Edit'),
+                                          onPressed: () => _showExpenseDialog(context, ref, trips, existing: exp),
+                                        ),
+                                      StatusPill(
+                                        label: s.expenseStatus(exp.status),
+                                        color: expenseStatusColor(exp.status),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),

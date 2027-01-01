@@ -14,6 +14,18 @@ const passengerSchema = new mongoose.Schema(
 
 const busBookingSchema = new mongoose.Schema(
   {
+    adda: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Adda',
+      default: null,
+      index: true,
+    },
+    stand: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Stand',
+      default: null,
+      index: true,
+    },
     bookingCode: {
       type: String,
       required: true,

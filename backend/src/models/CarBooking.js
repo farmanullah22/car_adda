@@ -2,6 +2,24 @@ const mongoose = require('mongoose');
 
 const carBookingSchema = new mongoose.Schema(
   {
+    adda: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Adda',
+      default: null,
+      index: true,
+    },
+    stand: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Stand',
+      default: null,
+      index: true,
+    },
+    driver: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
     bookingCode: {
       type: String,
       required: true,

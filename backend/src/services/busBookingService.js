@@ -139,7 +139,11 @@ async function createBusBooking({ user, payload }) {
     }));
 
     const bookingCode = generateBookingCode('BUS');
+    const resolvedAdda = schedule.adda || user.adda || null;
+    const resolvedStand = schedule.stand || user.stand || null;
     const bookingDoc = new BusBooking({
+      adda: resolvedAdda,
+      stand: resolvedStand,
       bookingCode,
       user: user._id,
       schedule: schedule._id,
@@ -180,6 +184,8 @@ async function createBusBooking({ user, payload }) {
     );
 
     const payment = new Payment({
+      adda: resolvedAdda,
+      stand: resolvedStand,
       user: user._id,
       bookingModel: 'BusBooking',
       bookingId: bookingDoc._id,

@@ -31,8 +31,40 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['manager', 'driver', 'monshi', 'admin', 'customer'],
+      enum: ['super_admin', 'manager', 'driver', 'monshi', 'admin', 'customer'],
       default: 'customer',
+    },
+    adda: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Adda',
+      default: null,
+      index: true,
+    },
+    stand: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Stand',
+      default: null,
+      index: true,
+    },
+    approvalStatus: {
+      type: String,
+      enum: ['approved', 'pending', 'rejected'],
+      default: 'approved',
+      index: true,
+    },
+    approvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    approvedAt: {
+      type: Date,
+      default: null,
+    },
+    rejectionReason: {
+      type: String,
+      default: '',
+      trim: true,
     },
     licenseNumber: {
       type: String,

@@ -6,6 +6,7 @@ const env = require('./config/env');
 const { connectDB } = require('./config/db');
 const { seedDatabase } = require('./seeds/seed');
 const { releaseExpiredReservations } = require('./services/bookingCleanupService');
+const { initSocketServer } = require('./realtime/socketServer');
 
 async function startPersistentDevServer() {
   let mongod = null;
@@ -37,7 +38,9 @@ async function startPersistentDevServer() {
   console.log('[DB] Connected to MongoDB:', uri);
 
   const summary = await seedDatabase({ clearExisting: false });
-  console.log('[Seed] Ready (users/routes/vehicles preserved if existing):', {
+  console.log('[Seed] Multi-Adda Ready:', {
+    addasCount: summary.addasCount,
+    standsCount: summary.standsCount,
     busesCount: summary.busesCount,
     routesCount: summary.routesCount,
     carsCount: summary.carsCount,
@@ -50,6 +53,7 @@ async function startPersistentDevServer() {
   const server = app.listen(env.port, () => {
     console.log(`[Server] Mardan Adda API running on http://localhost:${env.port}`);
   });
+  initSocketServer(server);
 
   const shutdown = async () => {
     server.close();

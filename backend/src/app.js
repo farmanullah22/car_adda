@@ -16,6 +16,7 @@ const favoriteRoutes = require('./routes/favoriteRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const managementRoutes = require('./routes/managementRoutes');
+const superAdminRoutes = require('./routes/superAdminRoutes');
 
 const app = express();
 
@@ -56,6 +57,7 @@ app.use('/api/favorites', favoriteRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/management', managementRoutes);
+app.use('/api/super-admin', superAdminRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

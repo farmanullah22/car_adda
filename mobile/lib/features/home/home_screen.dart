@@ -660,43 +660,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      const SectionHeader(title: 'Popular Destinations'),
+                      SectionHeader(title: s.t('مردان اڈہ — مرکزی ٹرمینل', 'Mardan Adda — Main Terminal')),
                       const SizedBox(height: 12),
                       SizedBox(
-                        height: 156,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          children: [
-                            _DestinationCard(
-                              city: 'Islamabad',
-                              subtitle: 'Margalla Corridor • From PKR 1,450',
-                              image: 'assets/images/destination_islamabad.jpg',
-                              onTap: () {
-                                setState(() => _toCity = 'Islamabad');
-                                _searchBuses();
-                              },
-                            ),
-                            const SizedBox(width: 14),
-                            _DestinationCard(
-                              city: 'Lahore',
-                              subtitle: 'Motorway Express • From PKR 2,650',
-                              image: 'assets/images/destination_lahore.jpg',
-                              onTap: () {
-                                setState(() => _toCity = 'Lahore');
-                                _searchBuses();
-                              },
-                            ),
-                            const SizedBox(width: 14),
-                            _DestinationCard(
-                              city: 'Swat',
-                              subtitle: 'Alpine Valley • From PKR 1,600',
-                              image: 'assets/images/destination_swat.jpg',
-                              onTap: () {
-                                setState(() => _toCity = 'Swat');
-                                _searchBuses();
-                              },
-                            ),
-                          ],
+                        height: 172,
+                        width: double.infinity,
+                        child: _DestinationCard(
+                          city: s.appName,
+                          subtitle: s.t(
+                            'پشاور، اسلام آباد، سوات اور لاہور کے لیے روزانہ سروس',
+                            'Daily express service to Peshawar, Islamabad, Swat & Lahore',
+                          ),
+                          image: 'assets/images/mardan_adda.jpg',
+                          onTap: () => _searchBuses(),
                         ),
                       ),
                       const SizedBox(height: 24),
@@ -968,7 +944,7 @@ class _DestinationCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 236,
+        width: double.infinity,
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(20)),
         clipBehavior: Clip.antiAlias,
         child: Stack(

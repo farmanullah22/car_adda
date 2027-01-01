@@ -8,6 +8,164 @@ import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
 import 'management_providers.dart';
 
+class ManagementRevenueChartCard extends StatefulWidget {
+  final AppStrings s;
+  final List<ChartPointModel> daily;
+  final List<ChartPointModel> weekly;
+  final List<ChartPointModel> monthly;
+  final List<ChartPointModel> byStand;
+
+  const ManagementRevenueChartCard({
+    super.key,
+    required this.s,
+    required this.daily,
+    required this.weekly,
+    required this.monthly,
+    required this.byStand,
+  });
+
+  @override
+  State<ManagementRevenueChartCard> createState() => _ManagementRevenueChartCardState();
+}
+
+class _ManagementRevenueChartCardState extends State<ManagementRevenueChartCard> {
+  String _tab = 'daily';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s;
+    final data = _tab == 'daily'
+        ? widget.daily
+        : _tab == 'weekly'
+            ? widget.weekly
+            : _tab == 'monthly'
+                ? widget.monthly
+                : widget.byStand;
+
+    int maxVal = 1000;
+    for (final pt in data) {
+      if (pt.revenue > maxVal) maxVal = pt.revenue;
+      if (pt.expenses > maxVal) maxVal = pt.expenses;
+    }
+
+    return AppInteractiveCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Text(
+                s.t('آمدنی اور اخراجات کے چارٹس', 'Revenue & Stand Analytics'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final opt in [
+                    ('daily', s.t('یومیہ', 'Daily')),
+                    ('weekly', s.t('ہفتہ وار', 'Weekly')),
+                    ('monthly', s.t('ماہانہ', 'Monthly')),
+                    ('stand', s.t('اسٹینڈ وار', 'By Stand')),
+                  ])
+                    ChoiceChip(
+                      label: Text(opt.$2, style: const TextStyle(fontSize: 11.5)),
+                      selected: _tab == opt.$1,
+                      labelStyle: TextStyle(
+                        color: _tab == opt.$1 ? Colors.white : null,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      onSelected: (_) => setState(() => _tab = opt.$1),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (data.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(child: Text(s.noData, style: Theme.of(context).textTheme.bodySmall)),
+            )
+          else ...[
+            SizedBox(
+              height: 148,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: data.map((pt) {
+                  final revH = (pt.revenue / maxVal * 104).clamp(4.0, 104.0);
+                  final expH = (pt.expenses / maxVal * 104).clamp(2.0, 104.0);
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Tooltip(
+                        message: '${pt.label}\nRev: ${AppFormatters.pkr(pt.revenue)}\nExp: ${AppFormatters.pkr(pt.expenses)}',
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 350),
+                                  width: 10,
+                                  height: revH,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.emeraldPrimary,
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 350),
+                                  width: 8,
+                                  height: expH,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.goldAccent,
+                                    borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              pt.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 10),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Container(width: 10, height: 10, decoration: BoxDecoration(color: AppColors.emeraldPrimary, borderRadius: BorderRadius.circular(2))),
+                const SizedBox(width: 5),
+                Text(s.t('آمدنی', 'Revenue'), style: const TextStyle(fontSize: 11.5)),
+                const SizedBox(width: 14),
+                Container(width: 10, height: 10, decoration: BoxDecoration(color: AppColors.goldAccent, borderRadius: BorderRadius.circular(2))),
+                const SizedBox(width: 5),
+                Text(s.t('منظور اخراجات', 'Expenses'), style: const TextStyle(fontSize: 11.5)),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class ManagementKpiCard extends StatelessWidget {
   final String title;
   final String value;

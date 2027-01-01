@@ -2,6 +2,7 @@ const app = require('./app');
 const env = require('./config/env');
 const { connectDB } = require('./config/db');
 const { releaseExpiredReservations } = require('./services/bookingCleanupService');
+const { initSocketServer } = require('./realtime/socketServer');
 
 async function startServer() {
   await connectDB();
@@ -14,9 +15,10 @@ async function startServer() {
     });
   }, 5 * 60 * 1000);
 
-  app.listen(env.port, () => {
+  const server = app.listen(env.port, () => {
     console.log(`[Server] Mardan Adda API running on http://localhost:${env.port} (${env.nodeEnv})`);
   });
+  initSocketServer(server);
 }
 
 startServer().catch((err) => {

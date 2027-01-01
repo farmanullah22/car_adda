@@ -2,6 +2,18 @@ const mongoose = require('mongoose');
 
 const paymentSchema = new mongoose.Schema(
   {
+    adda: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Adda',
+      default: null,
+      index: true,
+    },
+    stand: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Stand',
+      default: null,
+      index: true,
+    },
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

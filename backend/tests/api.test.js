@@ -101,7 +101,8 @@ describe('Car Adda REST API Integration Tests', () => {
     sampleSeats = seatsRes.body.data.seats;
     assert.ok(sampleSeats.length >= 10);
 
-    const chosenSeat = sampleSeats[0];
+    const chosenSeat = sampleSeats.find((s) => s.status === 'available');
+    assert.ok(chosenSeat);
 
     const bookingPayload = {
       scheduleId: sampleScheduleId,
@@ -363,5 +364,156 @@ describe('Car Adda REST API Integration Tests', () => {
       .send({ scheduleId: settleList.body.data.settlements[0].scheduleId, notes: 'Settled at counter' })
       .expect(201);
     assert.equal(settleRes.body.data.settlement.status, 'settled');
+
+    // Staff 1-on-1 Chat: Monshi <-> Driver
+    const monshiContacts = await request(app)
+      .get('/api/management/chats/contacts')
+      .set('Authorization', `Bearer ${monshiToken}`)
+      .expect(200);
+    const driverPeer = monshiContacts.body.data.contacts.find((c) => c.phone === '+923025566778');
+    assert.ok(driverPeer);
+
+    await request(app)
+      .post(`/api/management/chats/${driverPeer._id}`)
+      .set('Authorization', `Bearer ${monshiToken}`)
+      .send({ text: 'گاڑی نمبر 1 پر لگائیں' })
+      .expect(201);
+
+    const driverContacts = await request(app)
+      .get('/api/management/chats/contacts')
+      .set('Authorization', `Bearer ${driverToken}`)
+      .expect(200);
+    const monshiPeer = driverContacts.body.data.contacts.find((c) => c.role === 'monshi');
+    assert.ok(monshiPeer);
+
+    const threadRes = await request(app)
+      .get(`/api/management/chats/${monshiPeer._id}`)
+      .set('Authorization', `Bearer ${driverToken}`)
+      .expect(200);
+    assert.ok(threadRes.body.data.messages.some((m) => m.text.includes('گاڑی نمبر 1')));
+  });
+
+  it('Multi-Adda RBAC, Super Admin analytics, strict isolation, approvals & queue uniqueness', async () => {
+    // 1. Super Admin login & overview
+    const saLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: 'superadmin@mardanadda.pk', password: 'SuperAdmin@12345' })
+      .expect(200);
+    const saToken = saLogin.body.data.token;
+    assert.equal(saLogin.body.data.user.role, 'super_admin');
+
+    const overviewRes = await request(app)
+      .get('/api/super-admin/overview')
+      .set('Authorization', `Bearer ${saToken}`)
+      .expect(200);
+    assert.ok(overviewRes.body.data.kpis.totalAddas >= 2);
+    assert.ok(overviewRes.body.data.kpis.totalRevenuePkr > 0);
+    assert.ok(overviewRes.body.data.analytics.addaComparison.length >= 2);
+
+    // 2. Super Admin creates a new Adda & default Stand
+    const addaRes = await request(app)
+      .post('/api/super-admin/addas')
+      .set('Authorization', `Bearer ${saToken}`)
+      .send({
+        name: 'Swat Mingora Central Adda',
+        city: 'Swat',
+        location: 'Takhta Band Bypass',
+        contactNumber: '+92-946-711220',
+      })
+      .expect(201);
+    const newAdda = addaRes.body.data.adda;
+    assert.ok(newAdda.code);
+
+    // 3. Lookup Adda + Stands and submit pending Driver registration with vehicle
+    const lookupRes = await request(app)
+      .get(`/api/auth/addas/${newAdda.code}/stands`)
+      .expect(200);
+    assert.ok(lookupRes.body.data.stands.length >= 1);
+    const standId = lookupRes.body.data.stands[0]._id;
+
+    const regDriverRes = await request(app)
+      .post('/api/auth/register-staff')
+      .send({
+        fullName: 'Tariq Swat Driver',
+        email: 'tariq.swat@mardanadda.pk',
+        phone: '+923451234567',
+        password: 'Password123',
+        role: 'driver',
+        addaCode: newAdda.code,
+        standId,
+        licenseNumber: 'KPK-SWT-4421',
+        vehicleName: 'Swat Express Hiace',
+        vehicleRegistrationNumber: 'SWT-9091',
+        vehicleCategory: 'Hiace',
+        vehicleModel: 'Toyota Hiace 2025',
+        vehicleCapacity: 16,
+      })
+      .expect(201);
+    assert.equal(regDriverRes.body.data.pendingApproval, true);
+    const newDriverId = regDriverRes.body.data.user._id;
+
+    // Pending driver cannot log in before approval
+    const blockedLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: 'tariq.swat@mardanadda.pk', password: 'Password123' })
+      .expect(403);
+    assert.equal(blockedLogin.body.error.code, 'PENDING_APPROVAL');
+
+    // Manager of Mardan Adda CANNOT approve a driver from Swat Adda (cross-Adda isolation!)
+    const manager1Login = await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: 'manager@mardanadda.pk', password: 'Manager@12345' })
+      .expect(200);
+    const manager1Token = manager1Login.body.data.token;
+
+    await request(app)
+      .patch(`/api/management/staff/${newDriverId}/approval`)
+      .set('Authorization', `Bearer ${manager1Token}`)
+      .send({ approvalStatus: 'approved' })
+      .expect(404);
+
+    // Super Admin approves driver (+ auto-approves their vehicle) -> login now succeeds
+    await request(app)
+      .patch(`/api/super-admin/staff/${newDriverId}/approval`)
+      .set('Authorization', `Bearer ${saToken}`)
+      .send({ approvalStatus: 'approved' })
+      .expect(200);
+
+    await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: 'tariq.swat@mardanadda.pk', password: 'Password123' })
+      .expect(200);
+
+    // 4. Duplicate active queue number on same stand + date must be rejected (409 QUEUE_NUMBER_CONFLICT)
+    const monshiLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: 'monshi@mardanadda.pk', password: 'Monshi@12345' })
+      .expect(200);
+    const monshiToken = monshiLogin.body.data.token;
+
+    const mrdScheds = await request(app)
+      .get('/api/management/schedules')
+      .set('Authorization', `Bearer ${monshiToken}`)
+      .expect(200);
+    const existingActive = mrdScheds.body.data.schedules.find((s) => s.status !== 'completed' && s.status !== 'cancelled');
+    assert.ok(existingActive);
+
+    const fleetRes = await request(app)
+      .get('/api/management/fleet')
+      .set('Authorization', `Bearer ${monshiToken}`)
+      .expect(200);
+
+    const dupRes = await request(app)
+      .post('/api/management/schedules')
+      .set('Authorization', `Bearer ${monshiToken}`)
+      .send({
+        busId: fleetRes.body.data.buses[0]._id,
+        routeId: fleetRes.body.data.routes[0]._id,
+        departureTime: existingActive.departureTime,
+        queueNumber: existingActive.queueNumber,
+        basePricePkr: 950,
+      })
+      .expect(409);
+    assert.equal(dupRes.body.error.code, 'QUEUE_NUMBER_CONFLICT');
   });
 });

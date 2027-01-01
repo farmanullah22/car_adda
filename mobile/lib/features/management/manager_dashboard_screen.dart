@@ -26,10 +26,10 @@ class ManagerDashboardScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('${s.appName} — ${s.roleLabel('manager')}',
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
             Text(
-              user?.fullName ?? '',
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              '${user?.fullName ?? ''}${user?.addaCode.isNotEmpty == true ? ' • ${user!.addaCode}' : ''}',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
         ),
@@ -65,10 +65,18 @@ class ManagerDashboardScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AnimatedEntrance(index: 0, child: _buildHeroBanner(s, data.summary)),
+                  AnimatedEntrance(index: 0, child: _buildHeroBanner(s, data)),
                   const SizedBox(height: 16),
                   _buildKpiGrid(s, data.summary),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 18),
+                  ManagementRevenueChartCard(
+                    s: s,
+                    daily: data.dailyRevenue,
+                    weekly: data.weeklyRevenue,
+                    monthly: data.monthlyRevenue,
+                    byStand: data.standRevenue,
+                  ),
+                  const SizedBox(height: 20),
                   if (isWide)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,18 +100,19 @@ class ManagerDashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeroBanner(dynamic s, ManagementSummaryModel sum) {
+  Widget _buildHeroBanner(dynamic s, ManagerDashboardData data) {
+    final sum = data.summary;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: AppColors.navyHeroGradient,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: AppColors.primaryNavy.withValues(alpha: 0.22),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -116,50 +125,51 @@ class ManagerDashboardScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                s.t('مردان اڈہ — مجموعی خلاصہ', 'Mardan Adda — Operations Overview'),
+                data.addaName.isNotEmpty
+                    ? '${data.addaName} (${data.addaCode})'
+                    : s.t('مردان اڈہ — مجموعی خلاصہ', 'Mardan Adda — Operations Overview'),
                 style: const TextStyle(
                   color: AppColors.goldenAccent,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                '${s.t('خالص بچت', 'Net Balance')}: ${formatPkrUrdu(sum.netRevenuePkr, s)}',
+                '${s.t('آج کا خالص منافع', "Today's Net Profit")}: ${formatPkrUrdu(sum.todayNetProfitPkr, s)}',
                 style: const TextStyle(
                   color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 21,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                '${s.t('عملہ', 'Staff')}: ${sum.managersCount} ${s.roleLabel('manager')} • ${sum.monshisCount} ${s.roleLabel('monshi')} • ${sum.driversCount} ${s.roleLabel('driver')}',
-                style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12.5),
+                '${s.t('اسٹینڈز', 'Stands')}: ${sum.totalBusStands} • ${sum.monshisCount} ${s.roleLabel('monshi')} • ${sum.driversCount} ${s.roleLabel('driver')}',
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 12.5),
               ),
             ],
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.goldenAccent.withValues(alpha: 0.5)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  s.t('اڈہ کمیشن', 'Adda Commission'),
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11.5),
+                  s.t('کل تصدیق شدہ آمدنی', 'Total Paid Revenue'),
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11),
                 ),
-                const SizedBox(height: 2),
                 Text(
-                  formatPkrUrdu(sum.totalCommissionPkr, s),
+                  formatPkrUrdu(sum.totalRevenuePkr, s),
                   style: const TextStyle(
                     color: AppColors.goldenAccent,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
                   ),
                 ),
               ],
@@ -172,42 +182,42 @@ class ManagerDashboardScreen extends ConsumerWidget {
 
   Widget _buildKpiGrid(dynamic s, ManagementSummaryModel sum) {
     return ResponsiveGrid(
-      minItemWidth: 165,
+      minItemWidth: 158,
       maxColumns: 4,
       spacing: 12,
-      mainAxisExtent: 136,
+      mainAxisExtent: 128,
       children: [
         ManagementKpiCard(
           index: 1,
-          title: s.t('کل آمدنی', 'Total Revenue'),
-          value: formatPkrUrdu(sum.totalRevenuePkr, s),
+          title: s.t('آج کی آمدنی', "Today's Revenue"),
+          value: formatPkrUrdu(sum.todayRevenuePkr, s),
           icon: Icons.payments_rounded,
           color: AppColors.success,
           subtitle: '${sum.totalBookings} ${s.t('بکنگز', 'Bookings')}',
         ),
         ManagementKpiCard(
           index: 2,
-          title: s.t('کل اخراجات', 'Total Expenses'),
-          value: formatPkrUrdu(sum.totalExpensesPkr, s),
+          title: s.t('آج کے اخراجات', "Today's Expenses"),
+          value: formatPkrUrdu(sum.todayExpensesPkr, s),
           icon: Icons.receipt_long_rounded,
           color: AppColors.warning,
           subtitle: '${sum.pendingExpensesCount} ${s.t('زیرِ غور', 'Pending')}',
         ),
         ManagementKpiCard(
           index: 3,
-          title: s.t('بسیں اور گاڑیاں', 'Active Fleet'),
-          value: '${sum.activeBuses + sum.activeCars}',
-          icon: Icons.directions_bus_rounded,
-          color: AppColors.royalBlue,
-          subtitle: '${sum.activeBuses} ${s.t('بسیں', 'Buses')} • ${sum.activeCars} ${s.t('کاریں', 'Cars')}',
+          title: s.navStands,
+          value: '${sum.totalBusStands}',
+          icon: Icons.storefront_rounded,
+          color: AppColors.emeraldPrimary,
+          subtitle: '${sum.activeBuses + sum.activeCars} ${s.navVehicles}',
         ),
         ManagementKpiCard(
           index: 4,
-          title: s.t('روٹس اور شیڈول', 'Routes & Trips'),
-          value: '${sum.totalSchedules}',
-          icon: Icons.alt_route_rounded,
-          color: AppColors.primaryNavy,
-          subtitle: '${sum.activeRoutes} ${s.t('روٹس', 'Routes')}',
+          title: s.t('حساب و منظوریاں', 'Pending Actions'),
+          value: '${sum.pendingSettlementsCount}',
+          icon: Icons.fact_check_rounded,
+          color: AppColors.info,
+          subtitle: '${sum.pendingStaffCount + sum.pendingVehiclesCount} ${s.t('درخواستیں', 'Approvals')}',
         ),
       ],
     );
@@ -269,11 +279,11 @@ class ManagerDashboardScreen extends ConsumerWidget {
           leading: CircleAvatar(
             backgroundColor: AppColors.primaryNavy,
             foregroundColor: AppColors.goldenAccent,
-            child: Text('#${sch.queueNumber}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+            child: Text('#${sch.queueNumber}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
           ),
           title: Text(
             '${s.cityName(sch.route.originCity)} → ${s.cityName(sch.route.destinationCity)}',
-            style: const TextStyle(fontWeight: FontWeight.w800),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: Text(
             '${sch.bus.name} (${sch.bus.registrationNumber})\n'
@@ -288,7 +298,7 @@ class ManagerDashboardScreen extends ConsumerWidget {
               const SizedBox(height: 4),
               Text(
                 '${sch.bookedSeats}/${sch.totalSeats} ${s.seats}',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ],
           ),
@@ -305,7 +315,7 @@ class ManagerDashboardScreen extends ConsumerWidget {
           leading: Icon(Icons.local_gas_station_rounded, color: expenseStatusColor(exp.status)),
           title: Text(
             '${s.expenseCategory(exp.category)} — ${formatPkrUrdu(exp.amountPkr, s)}',
-            style: const TextStyle(fontWeight: FontWeight.w800),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: Text(
             '${exp.driverName} • ${exp.vehicleLabel}\n${exp.notes}',

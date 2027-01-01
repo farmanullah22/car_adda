@@ -76,7 +76,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     return Stack(
       children: [
         Positioned.fill(
-          child: Image.asset('assets/images/destination_islamabad.jpg', fit: BoxFit.cover),
+          child: Image.asset('assets/images/mardan_adda.jpg', fit: BoxFit.cover),
         ),
         Positioned.fill(
           child: DecoratedBox(
@@ -334,7 +334,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
               onPressed: _submit,
               icon: Icons.login_rounded,
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).pushNamed(AppRoutes.signup),
+                icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                label: Text(s.t('نئے عملے / ڈرائیور کی رجسٹریشن (اڈہ کوڈ)', 'Register Staff / Driver with Adda Code')),
+              ),
+            ),
+            const SizedBox(height: 16),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
@@ -357,6 +367,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    s.t(
+                      'بغیر سرور (آف لائن UI ڈیمو) اور لائیو سرور دونوں پر فوری لاگ اِن',
+                      'Works instantly both offline (UI demo) & with live backend',
+                    ),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -388,6 +409,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                             : () => _quickLogin('driver@mardanadda.pk', 'Driver@12345'),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.black.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.royalBlue.withValues(alpha: 0.16)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.t('ڈیمو یوزرنیم اور پاس ورڈ:', 'Dummy Credentials (Tap chip above or type):'),
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+                        ),
+                        const SizedBox(height: 4),
+                        const SelectableText(
+                          'Manager: manager@mardanadda.pk  /  Manager@12345\n'
+                          'Monshi:  monshi@mardanadda.pk   /  Monshi@12345\n'
+                          'Driver:  driver@mardanadda.pk   /  Driver@12345',
+                          style: TextStyle(fontSize: 11, fontFamily: 'monospace', height: 1.45),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

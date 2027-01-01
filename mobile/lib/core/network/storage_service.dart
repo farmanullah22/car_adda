@@ -9,6 +9,7 @@ class StorageService {
   static const _darkModeKey = 'mardan_adda_dark_mode';
   static const _baseUrlKey = 'mardan_adda_api_base_url';
   static const _languageKey = 'mardan_adda_language';
+  static const _demoStateKey = 'mardan_adda_demo_state_v2';
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage();
   SharedPreferences? _prefs;
@@ -74,5 +75,20 @@ class StorageService {
   Future<String> getLanguage() async {
     final prefs = await _getPrefs();
     return prefs.getString(_languageKey) ?? 'ur';
+  }
+
+  Future<void> saveDemoStateJson(String jsonStr) async {
+    final prefs = await _getPrefs();
+    await prefs.setString(_demoStateKey, jsonStr);
+  }
+
+  Future<String?> getDemoStateJson() async {
+    final prefs = await _getPrefs();
+    return prefs.getString(_demoStateKey);
+  }
+
+  Future<void> clearDemoStateJson() async {
+    final prefs = await _getPrefs();
+    await prefs.remove(_demoStateKey);
   }
 }

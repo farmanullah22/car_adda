@@ -2,6 +2,18 @@ const mongoose = require('mongoose');
 
 const busRouteSchema = new mongoose.Schema(
   {
+    adda: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Adda',
+      default: null,
+      index: true,
+    },
+    stand: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Stand',
+      default: null,
+      index: true,
+    },
     originCity: {
       type: String,
       required: true,
@@ -57,6 +69,6 @@ const busRouteSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-busRouteSchema.index({ originCity: 1, destinationCity: 1 }, { unique: true });
+busRouteSchema.index({ adda: 1, originCity: 1, destinationCity: 1 }, { unique: true });
 
 module.exports = mongoose.model('BusRoute', busRouteSchema);

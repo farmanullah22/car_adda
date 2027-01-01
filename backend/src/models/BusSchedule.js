@@ -8,6 +8,18 @@ const busScheduleSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    adda: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Adda',
+      default: null,
+      index: true,
+    },
+    stand: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Stand',
+      default: null,
+      index: true,
+    },
     route: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'BusRoute',
@@ -28,6 +40,11 @@ const busScheduleSchema = new mongoose.Schema(
     queueNumber: {
       type: Number,
       default: 1,
+    },
+    queueDateKey: {
+      type: String,
+      default: () => new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10),
+      index: true,
     },
     addaCommissionPkr: {
       type: Number,

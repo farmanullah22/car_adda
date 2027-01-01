@@ -5,19 +5,22 @@ class AppFormatters {
 
   static final NumberFormat _pkrFormat = NumberFormat('#,##0', 'en_US');
 
+  /// Convert UTC/server DateTime to Pakistan Standard Time (Asia/Karachi, UTC+05:00).
+  static DateTime toPkt(DateTime dt) => dt.toUtc().add(const Duration(hours: 5));
+
   static String pkr(num amount) => 'PKR ${_pkrFormat.format(amount.round())}';
 
-  static String dateShort(DateTime dt) => DateFormat('EEE, dd MMM yyyy').format(dt.toLocal());
+  static String dateShort(DateTime dt) => DateFormat('EEE, dd MMM yyyy').format(toPkt(dt));
 
-  static String dateCompact(DateTime dt) => DateFormat('dd MMM').format(dt.toLocal());
+  static String dateCompact(DateTime dt) => DateFormat('dd MMM').format(toPkt(dt));
 
-  static String timeOnly(DateTime dt) => DateFormat('hh:mm a').format(dt.toLocal());
+  static String timeOnly(DateTime dt) => DateFormat('hh:mm a').format(toPkt(dt));
 
   static String time(DateTime dt) => timeOnly(dt);
 
-  static String dateTime(DateTime dt) => DateFormat('dd MMM, hh:mm a').format(dt.toLocal());
+  static String dateTime(DateTime dt) => DateFormat('dd MMM, hh:mm a').format(toPkt(dt));
 
-  static String isoDate(DateTime dt) => DateFormat('yyyy-MM-dd').format(dt);
+  static String isoDate(DateTime dt) => DateFormat('yyyy-MM-dd').format(toPkt(dt));
 
   static String durationFromMinutes(int totalMinutes) {
     final hours = totalMinutes ~/ 60;
@@ -41,12 +44,11 @@ class AppFormatters {
         return 'assets/images/sedan_car.jpg';
       case 'asset:economy_car':
         return 'assets/images/economy_car.jpg';
+      case 'asset:mardan_adda':
       case 'asset:destination_islamabad':
-        return 'assets/images/destination_islamabad.jpg';
       case 'asset:destination_lahore':
-        return 'assets/images/destination_lahore.jpg';
       case 'asset:destination_swat':
-        return 'assets/images/destination_swat.jpg';
+        return 'assets/images/mardan_adda.jpg';
       default:
         return 'assets/images/luxury_coach.jpg';
     }

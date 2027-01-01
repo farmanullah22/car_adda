@@ -2,6 +2,18 @@ const mongoose = require('mongoose');
 
 const tripSettlementSchema = new mongoose.Schema(
   {
+    adda: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Adda',
+      default: null,
+      index: true,
+    },
+    stand: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Stand',
+      default: null,
+      index: true,
+    },
     schedule: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'BusSchedule',

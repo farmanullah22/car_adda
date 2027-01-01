@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/api_constants.dart';
@@ -5,6 +6,7 @@ import '../localization/app_strings.dart';
 import '../models/travel_models.dart';
 import '../network/demo_preview_data.dart';
 import '../network/dio_client.dart';
+import '../network/realtime_service.dart';
 import '../network/storage_service.dart';
 
 final storageServiceProvider = Provider<StorageService>((ref) => StorageService());
@@ -120,10 +122,19 @@ class AuthState {
 class AuthNotifier extends StateNotifier<AuthState> {
   final DioClient _client;
   final StorageService _storage;
+  final RealtimeService _realtime;
 
-  AuthNotifier(this._client, this._storage) : super(const AuthState());
+  AuthNotifier(this._client, this._storage, this._realtime) : super(const AuthState());
+
+  Future<void> _hydrateDemo() async {
+    final saved = await _storage.getDemoStateJson();
+    if (saved != null && saved.isNotEmpty) {
+      _client.demoPreview.importStateJson(saved);
+    }
+  }
 
   Future<void> checkSession() async {
+    await _hydrateDemo();
     final token = await _storage.getToken();
     if (token == null || token.isEmpty) {
       state = const AuthState(status: AuthStatus.unauthenticated);
@@ -137,6 +148,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final res = await _client.dio.get('/users/profile');
       final user = AppUser.fromJson(res.data['data']['user'] as Map<String, dynamic>);
       state = AuthState(status: AuthStatus.authenticated, user: user);
+      if (!_client.isDemoOfflineMode) {
+        final baseUrl = await _storage.getApiBaseUrl();
+        _realtime.connect(apiBaseUrl: baseUrl, token: token);
+      }
     } catch (_) {
       _client.isDemoOfflineMode = false;
       await _storage.deleteToken();
@@ -149,13 +164,28 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String password,
     required bool rememberMe,
   }) async {
+    await _hydrateDemo();
     state = state.copyWith(isLoading: true, error: null);
     _client.isDemoOfflineMode = false;
+    final offlineToken = DemoPreviewService.tokenForCredentials(identifier, password);
+
     try {
-      final res = await _client.dio.post('/auth/login', data: {
-        'identifier': identifier.trim(),
-        'password': password,
-      });
+      // On non-web mobile APK without custom server, use a fast timeout for demo credentials
+      // so the client UI demo activates immediately instead of hanging.
+      final res = await _client.dio.post(
+        '/auth/login',
+        data: {
+          'identifier': identifier.trim(),
+          'password': password,
+        },
+        options: offlineToken != null
+            ? Options(
+                sendTimeout: const Duration(milliseconds: 900),
+                receiveTimeout: const Duration(milliseconds: 900),
+                extra: const {'demoTimeout': true},
+              )
+            : null,
+      );
       final token = res.data['data']['token'] as String;
       final user = AppUser.fromJson(res.data['data']['user'] as Map<String, dynamic>);
       const allowedRoles = ['manager', 'monshi', 'driver', 'admin'];
@@ -168,12 +198,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
       }
       await _storage.saveToken(token);
       await _storage.saveRememberedIdentifier(rememberMe ? identifier.trim() : null);
+      final baseUrl = await _storage.getApiBaseUrl();
+      _realtime.connect(apiBaseUrl: baseUrl, token: token);
       state = AuthState(status: AuthStatus.authenticated, user: user);
       return true;
     } catch (e) {
       final parsed = _client.parseError(e);
-      final offlineToken = DemoPreviewService.tokenForCredentials(identifier, password);
-      if (parsed.code == 'NETWORK_UNREACHABLE' && offlineToken != null) {
+      final isServerRejected = parsed.statusCode == 401 || parsed.statusCode == 403;
+      if (offlineToken != null && !isServerRejected) {
         _client.isDemoOfflineMode = true;
         _client.demoPreview.setRoleFromToken(offlineToken);
         await _storage.saveToken(offlineToken);
@@ -233,11 +265,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> logout() async {
     _client.isDemoOfflineMode = false;
+    _realtime.disconnect();
     await _storage.deleteToken();
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
 }
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(ref.read(dioClientProvider), ref.read(storageServiceProvider));
+  return AuthNotifier(
+    ref.read(dioClientProvider),
+    ref.read(storageServiceProvider),
+    ref.read(realtimeServiceProvider),
+  );
 });

@@ -9,6 +9,13 @@ class AppUser {
   final String cnicLast4;
   final String licenseNumber;
   final String assignedVehicle;
+  final String addaId;
+  final String addaName;
+  final String addaCode;
+  final String standId;
+  final String standName;
+  final String standCode;
+  final String approvalStatus;
   final bool isActive;
   final List<SavedPaymentMethod> savedPaymentMethods;
 
@@ -23,11 +30,20 @@ class AppUser {
     required this.cnicLast4,
     this.licenseNumber = '',
     this.assignedVehicle = '',
+    this.addaId = '',
+    this.addaName = '',
+    this.addaCode = '',
+    this.standId = '',
+    this.standName = '',
+    this.standCode = '',
+    this.approvalStatus = 'approved',
     this.isActive = true,
     required this.savedPaymentMethods,
   });
 
   factory AppUser.fromJson(Map<String, dynamic> json) {
+    final addaMap = json['adda'] is Map<String, dynamic> ? json['adda'] as Map<String, dynamic> : null;
+    final standMap = json['stand'] is Map<String, dynamic> ? json['stand'] as Map<String, dynamic> : null;
     return AppUser(
       id: json['_id']?.toString() ?? '',
       fullName: json['fullName']?.toString() ?? '',
@@ -39,6 +55,13 @@ class AppUser {
       cnicLast4: json['cnicLast4']?.toString() ?? '',
       licenseNumber: json['licenseNumber']?.toString() ?? '',
       assignedVehicle: json['assignedVehicle']?.toString() ?? '',
+      addaId: addaMap?['_id']?.toString() ?? json['adda']?.toString() ?? '',
+      addaName: addaMap?['name']?.toString() ?? '',
+      addaCode: addaMap?['code']?.toString() ?? '',
+      standId: standMap?['_id']?.toString() ?? json['stand']?.toString() ?? '',
+      standName: standMap?['name']?.toString() ?? '',
+      standCode: standMap?['code']?.toString() ?? '',
+      approvalStatus: json['approvalStatus']?.toString() ?? 'approved',
       isActive: json['isActive'] != false,
       savedPaymentMethods: (json['savedPaymentMethods'] as List<dynamic>? ?? [])
           .map((e) => SavedPaymentMethod.fromJson(e as Map<String, dynamic>))
@@ -108,6 +131,7 @@ class BusModel {
   final String name;
   final String registrationNumber;
   final String busType;
+  final String vehicleModel;
   final String layoutType;
   final int totalSeats;
   final List<String> amenities;
@@ -115,6 +139,12 @@ class BusModel {
   final String primaryImage;
   final String description;
   final String cancellationPolicy;
+  final String approvalStatus;
+  final String standId;
+  final String standName;
+  final String ownerDriverId;
+  final String ownerDriverName;
+  final String ownerDriverPhone;
   final double rating;
   final int reviewCount;
 
@@ -124,6 +154,7 @@ class BusModel {
     required this.name,
     required this.registrationNumber,
     required this.busType,
+    this.vehicleModel = '',
     required this.layoutType,
     required this.totalSeats,
     required this.amenities,
@@ -131,11 +162,19 @@ class BusModel {
     required this.primaryImage,
     required this.description,
     required this.cancellationPolicy,
+    this.approvalStatus = 'approved',
+    this.standId = '',
+    this.standName = '',
+    this.ownerDriverId = '',
+    this.ownerDriverName = '',
+    this.ownerDriverPhone = '',
     required this.rating,
     required this.reviewCount,
   });
 
   factory BusModel.fromJson(Map<String, dynamic> json) {
+    final standMap = json['stand'] is Map<String, dynamic> ? json['stand'] as Map<String, dynamic> : null;
+    final drvMap = json['ownerDriver'] is Map<String, dynamic> ? json['ownerDriver'] as Map<String, dynamic> : null;
     return BusModel(
       id: json['_id']?.toString() ?? '',
       company: json['company'] is Map<String, dynamic>
@@ -144,6 +183,7 @@ class BusModel {
       name: json['name']?.toString() ?? '',
       registrationNumber: json['registrationNumber']?.toString() ?? '',
       busType: json['busType']?.toString() ?? 'Standard',
+      vehicleModel: json['vehicleModel']?.toString() ?? '',
       layoutType: json['layoutType']?.toString() ?? 'standard_2x2',
       totalSeats: (json['totalSeats'] as num?)?.toInt() ?? 40,
       amenities: (json['amenities'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
@@ -151,6 +191,12 @@ class BusModel {
       primaryImage: json['primaryImage']?.toString() ?? 'asset:luxury_coach',
       description: json['description']?.toString() ?? '',
       cancellationPolicy: json['cancellationPolicy']?.toString() ?? '',
+      approvalStatus: json['approvalStatus']?.toString() ?? 'approved',
+      standId: standMap?['_id']?.toString() ?? json['stand']?.toString() ?? '',
+      standName: standMap?['name']?.toString() ?? '',
+      ownerDriverId: drvMap?['_id']?.toString() ?? json['ownerDriver']?.toString() ?? '',
+      ownerDriverName: drvMap?['fullName']?.toString() ?? '',
+      ownerDriverPhone: drvMap?['phone']?.toString() ?? '',
       rating: (json['rating'] as num?)?.toDouble() ?? 4.6,
       reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
     );
@@ -587,10 +633,14 @@ class TripExpenseModel {
   final String driverPhone;
   final String vehicleLabel;
   final String routeLabel;
+  final String standName;
   final String category;
   final int amountPkr;
   final String notes;
   final String status;
+  final String expenseTime;
+  final String receiptImageUrl;
+  final DateTime expenseDate;
   final DateTime createdAt;
 
   TripExpenseModel({
@@ -599,19 +649,25 @@ class TripExpenseModel {
     required this.driverPhone,
     required this.vehicleLabel,
     required this.routeLabel,
+    this.standName = '',
     required this.category,
     required this.amountPkr,
     required this.notes,
     required this.status,
+    this.expenseTime = '',
+    this.receiptImageUrl = '',
+    DateTime? expenseDate,
     required this.createdAt,
-  });
+  }) : expenseDate = expenseDate ?? createdAt;
 
   factory TripExpenseModel.fromJson(Map<String, dynamic> json) {
     final driverMap = json['driver'] is Map<String, dynamic> ? json['driver'] as Map<String, dynamic> : null;
     final schedMap = json['schedule'] is Map<String, dynamic> ? json['schedule'] as Map<String, dynamic> : null;
     final routeMap = schedMap?['route'] is Map<String, dynamic> ? schedMap!['route'] as Map<String, dynamic> : null;
     final busMap = schedMap?['bus'] is Map<String, dynamic> ? schedMap!['bus'] as Map<String, dynamic> : null;
+    final standMap = json['stand'] is Map<String, dynamic> ? json['stand'] as Map<String, dynamic> : null;
     final routeText = routeMap != null ? '${routeMap['originCity']} → ${routeMap['destinationCity']}' : '';
+    final created = DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now();
 
     return TripExpenseModel(
       id: json['_id']?.toString() ?? '',
@@ -621,11 +677,15 @@ class TripExpenseModel {
           ? json['vehicleLabel'].toString()
           : (busMap?['registrationNumber']?.toString() ?? ''),
       routeLabel: routeText,
+      standName: standMap?['name']?.toString() ?? '',
       category: json['category']?.toString() ?? 'fuel',
       amountPkr: (json['amountPkr'] as num?)?.toInt() ?? 0,
       notes: json['notes']?.toString() ?? '',
       status: json['status']?.toString() ?? 'pending',
-      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      expenseTime: json['expenseTime']?.toString() ?? '',
+      receiptImageUrl: json['receiptImageUrl']?.toString() ?? '',
+      expenseDate: DateTime.tryParse(json['expenseDate']?.toString() ?? '') ?? created,
+      createdAt: created,
     );
   }
 }
@@ -667,30 +727,44 @@ class ManifestPassengerModel {
 
 class ManagementSummaryModel {
   final int totalRevenuePkr;
+  final int todayRevenuePkr;
   final int totalCommissionPkr;
   final int totalExpensesPkr;
+  final int todayExpensesPkr;
   final int netRevenuePkr;
+  final int todayNetProfitPkr;
   final int activeBuses;
   final int activeCars;
   final int activeRoutes;
+  final int totalBusStands;
   final int totalSchedules;
   final int totalBookings;
   final int pendingExpensesCount;
+  final int pendingStaffCount;
+  final int pendingVehiclesCount;
+  final int pendingSettlementsCount;
   final int managersCount;
   final int monshisCount;
   final int driversCount;
 
   ManagementSummaryModel({
     required this.totalRevenuePkr,
+    this.todayRevenuePkr = 0,
     required this.totalCommissionPkr,
     required this.totalExpensesPkr,
+    this.todayExpensesPkr = 0,
     required this.netRevenuePkr,
+    this.todayNetProfitPkr = 0,
     required this.activeBuses,
     required this.activeCars,
     required this.activeRoutes,
+    this.totalBusStands = 0,
     required this.totalSchedules,
     required this.totalBookings,
     required this.pendingExpensesCount,
+    this.pendingStaffCount = 0,
+    this.pendingVehiclesCount = 0,
+    this.pendingSettlementsCount = 0,
     required this.managersCount,
     required this.monshisCount,
     required this.driversCount,
@@ -700,15 +774,22 @@ class ManagementSummaryModel {
     final staff = json['staffCounts'] is Map<String, dynamic> ? json['staffCounts'] as Map<String, dynamic> : {};
     return ManagementSummaryModel(
       totalRevenuePkr: (json['totalRevenuePkr'] as num?)?.toInt() ?? 0,
+      todayRevenuePkr: (json['todayRevenuePkr'] as num?)?.toInt() ?? 0,
       totalCommissionPkr: (json['totalCommissionPkr'] as num?)?.toInt() ?? 0,
       totalExpensesPkr: (json['totalExpensesPkr'] as num?)?.toInt() ?? 0,
+      todayExpensesPkr: (json['todayExpensesPkr'] as num?)?.toInt() ?? 0,
       netRevenuePkr: (json['netRevenuePkr'] as num?)?.toInt() ?? 0,
+      todayNetProfitPkr: (json['todayNetProfitPkr'] as num?)?.toInt() ?? 0,
       activeBuses: (json['activeBuses'] as num?)?.toInt() ?? 0,
       activeCars: (json['activeCars'] as num?)?.toInt() ?? 0,
       activeRoutes: (json['activeRoutes'] as num?)?.toInt() ?? 0,
+      totalBusStands: (json['totalBusStands'] as num?)?.toInt() ?? 0,
       totalSchedules: (json['totalSchedules'] as num?)?.toInt() ?? 0,
       totalBookings: (json['totalBookings'] as num?)?.toInt() ?? 0,
       pendingExpensesCount: (json['pendingExpensesCount'] as num?)?.toInt() ?? 0,
+      pendingStaffCount: (json['pendingStaffCount'] as num?)?.toInt() ?? 0,
+      pendingVehiclesCount: (json['pendingVehiclesCount'] as num?)?.toInt() ?? 0,
+      pendingSettlementsCount: (json['pendingSettlementsCount'] as num?)?.toInt() ?? 0,
       managersCount: (staff['manager'] as num?)?.toInt() ?? 0,
       monshisCount: (staff['monshi'] as num?)?.toInt() ?? 0,
       driversCount: (staff['driver'] as num?)?.toInt() ?? 0,
@@ -868,6 +949,183 @@ class TripSettlementModel {
       status: json['status']?.toString() ?? 'pending',
       notes: json['notes']?.toString() ?? '',
       settledByName: json['settledByName']?.toString() ?? '',
+    );
+  }
+}
+
+class ChatContactModel {
+  final String id;
+  final String fullName;
+  final String role;
+  final String phone;
+  final String assignedVehicle;
+  final String licenseNumber;
+  final String addaName;
+  final String standName;
+  final bool online;
+  final String lastMessage;
+  final DateTime? lastMessageAt;
+  final int unreadCount;
+
+  ChatContactModel({
+    required this.id,
+    required this.fullName,
+    required this.role,
+    required this.phone,
+    this.assignedVehicle = '',
+    this.licenseNumber = '',
+    this.addaName = '',
+    this.standName = '',
+    this.online = false,
+    this.lastMessage = '',
+    this.lastMessageAt,
+    this.unreadCount = 0,
+  });
+
+  factory ChatContactModel.fromJson(Map<String, dynamic> json) {
+    return ChatContactModel(
+      id: json['_id']?.toString() ?? '',
+      fullName: json['fullName']?.toString() ?? '',
+      role: json['role']?.toString() ?? 'driver',
+      phone: json['phone']?.toString() ?? '',
+      assignedVehicle: json['assignedVehicle']?.toString() ?? '',
+      licenseNumber: json['licenseNumber']?.toString() ?? '',
+      addaName: json['addaName']?.toString() ?? '',
+      standName: json['standName']?.toString() ?? '',
+      online: json['online'] == true,
+      lastMessage: json['lastMessage']?.toString() ?? '',
+      lastMessageAt: json['lastMessageAt'] != null
+          ? DateTime.tryParse(json['lastMessageAt'].toString())
+          : null,
+      unreadCount: (json['unreadCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class ChatMessageModel {
+  final String id;
+  final String senderId;
+  final String recipientId;
+  final String text;
+  final bool isRead;
+  final DateTime createdAt;
+
+  ChatMessageModel({
+    required this.id,
+    required this.senderId,
+    required this.recipientId,
+    required this.text,
+    required this.isRead,
+    required this.createdAt,
+  });
+
+  factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
+    return ChatMessageModel(
+      id: json['_id']?.toString() ?? '',
+      senderId: json['sender']?.toString() ?? '',
+      recipientId: json['recipient']?.toString() ?? '',
+      text: json['text']?.toString() ?? '',
+      isRead: json['isRead'] == true,
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
+}
+
+class StandModel {
+  final String id;
+  final String name;
+  final String code;
+  final String location;
+  final String description;
+  final String status;
+  final int monshisCount;
+  final int driversCount;
+  final int vehiclesCount;
+  final int activeQueuesCount;
+  final int revenuePkr;
+  final int expensesPkr;
+  final int netProfitPkr;
+
+  StandModel({
+    required this.id,
+    required this.name,
+    required this.code,
+    this.location = '',
+    this.description = '',
+    this.status = 'active',
+    this.monshisCount = 0,
+    this.driversCount = 0,
+    this.vehiclesCount = 0,
+    this.activeQueuesCount = 0,
+    this.revenuePkr = 0,
+    this.expensesPkr = 0,
+    this.netProfitPkr = 0,
+  });
+
+  factory StandModel.fromJson(Map<String, dynamic> json) {
+    return StandModel(
+      id: json['_id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      code: json['code']?.toString() ?? '',
+      location: json['location']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'active',
+      monshisCount: (json['monshisCount'] as num?)?.toInt() ?? 0,
+      driversCount: (json['driversCount'] as num?)?.toInt() ?? 0,
+      vehiclesCount: (json['vehiclesCount'] as num?)?.toInt() ?? 0,
+      activeQueuesCount: (json['activeQueuesCount'] as num?)?.toInt() ?? 0,
+      revenuePkr: (json['revenuePkr'] as num?)?.toInt() ?? 0,
+      expensesPkr: (json['expensesPkr'] as num?)?.toInt() ?? 0,
+      netProfitPkr: (json['netProfitPkr'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class ChartPointModel {
+  final String label;
+  final int revenue;
+  final int expenses;
+
+  ChartPointModel({required this.label, required this.revenue, required this.expenses});
+
+  factory ChartPointModel.fromJson(Map<String, dynamic> json) {
+    return ChartPointModel(
+      label: json['label']?.toString() ?? json['name']?.toString() ?? '',
+      revenue: (json['revenue'] as num?)?.toInt() ?? 0,
+      expenses: (json['expenses'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class ActivityLogModel {
+  final String id;
+  final String actorName;
+  final String actorRole;
+  final String action;
+  final String summary;
+  final String standName;
+  final DateTime createdAt;
+
+  ActivityLogModel({
+    required this.id,
+    required this.actorName,
+    required this.actorRole,
+    required this.action,
+    required this.summary,
+    this.standName = '',
+    required this.createdAt,
+  });
+
+  factory ActivityLogModel.fromJson(Map<String, dynamic> json) {
+    final st = json['stand'] is Map<String, dynamic> ? json['stand'] as Map<String, dynamic> : null;
+    return ActivityLogModel(
+      id: json['_id']?.toString() ?? '',
+      actorName: json['actorName']?.toString() ?? 'System',
+      actorRole: json['actorRole']?.toString() ?? '',
+      action: json['action']?.toString() ?? '',
+      summary: json['summary']?.toString() ?? '',
+      standName: st?['name']?.toString() ?? '',
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 }

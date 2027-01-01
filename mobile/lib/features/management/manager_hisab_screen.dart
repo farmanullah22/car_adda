@@ -234,7 +234,7 @@ class ManagerHisabScreen extends ConsumerWidget {
                       message: ref.read(dioClientProvider).parseError(err).message,
                       onRetry: () => ref.read(managementBookingsProvider.notifier).refresh(),
                     ),
-                    data: (data) => data.busBookings.isEmpty
+                    data: (data) => (data.busBookings.isEmpty && data.carBookings.isEmpty)
                         ? EmptyStateView(
                             icon: Icons.confirmation_number_outlined,
                             title: s.noData,
@@ -244,39 +244,70 @@ class ManagerHisabScreen extends ConsumerWidget {
                             onRefresh: () => ref.read(managementBookingsProvider.notifier).refresh(),
                             child: ResponsiveCenter(
                               maxWidth: 900,
-                              child: ListView.separated(
+                              child: ListView(
                                 padding: const EdgeInsets.all(16),
-                                itemCount: data.busBookings.length,
-                                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                                itemBuilder: (_, i) {
-                                  final b = data.busBookings[i];
-                                  final isPaid = b.paymentStatus == 'paid';
-                                  return AppInteractiveCard(
-                                    child: ListTile(
-                                      title: Text(
-                                        '${b.bookingCode} • ${formatPkrUrdu(b.totalPkr, s)}',
-                                        style: const TextStyle(fontWeight: FontWeight.w800),
+                                children: [
+                                  ...data.busBookings.map((b) {
+                                    final isPaid = b.paymentStatus == 'paid';
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 10),
+                                      child: AppInteractiveCard(
+                                        child: ListTile(
+                                          title: Text(
+                                            '${b.bookingCode} • ${formatPkrUrdu(b.totalPkr, s)}',
+                                            style: const TextStyle(fontWeight: FontWeight.w700),
+                                          ),
+                                          subtitle: Text(
+                                            '${b.contactName} (${b.seatNumbers.join(', ')})\n'
+                                            '${s.cityName(b.schedule?.route.originCity ?? '')} → ${s.cityName(b.schedule?.route.destinationCity ?? '')} • ${AppFormatters.dateTime(b.createdAt)}',
+                                          ),
+                                          isThreeLine: true,
+                                          trailing: isPaid
+                                              ? StatusPill(label: s.paymentStatus(b.paymentStatus), color: AppColors.success)
+                                              : ElevatedButton(
+                                                  onPressed: () => ref
+                                                      .read(managementBookingsProvider.notifier)
+                                                      .settleBooking(b.id, 'bus'),
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor: AppColors.royalBlue,
+                                                    minimumSize: const Size(90, 36),
+                                                  ),
+                                                  child: Text(s.settleCash, style: const TextStyle(fontSize: 12)),
+                                                ),
+                                        ),
                                       ),
-                                      subtitle: Text(
-                                        '${b.contactName} (${b.seatNumbers.join(', ')})\n'
-                                        '${s.cityName(b.schedule?.route.originCity ?? '')} → ${s.cityName(b.schedule?.route.destinationCity ?? '')} • ${AppFormatters.dateTime(b.createdAt)}',
+                                    );
+                                  }),
+                                  ...data.carBookings.map((c) {
+                                    final isPaid = c.paymentStatus == 'paid';
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 10),
+                                      child: AppInteractiveCard(
+                                        child: ListTile(
+                                          leading: const Icon(Icons.directions_car_rounded, color: AppColors.emeraldPrimary),
+                                          title: Text(
+                                            '${c.bookingCode} • ${formatPkrUrdu(c.totalPkr, s)}',
+                                            style: const TextStyle(fontWeight: FontWeight.w700),
+                                          ),
+                                          subtitle: Text('${c.car?.name ?? 'Car'}\n${c.pickupLocation} → ${c.destination}'),
+                                          isThreeLine: true,
+                                          trailing: isPaid
+                                              ? StatusPill(label: s.paymentStatus(c.paymentStatus), color: AppColors.success)
+                                              : ElevatedButton(
+                                                  onPressed: () => ref
+                                                      .read(managementBookingsProvider.notifier)
+                                                      .settleBooking(c.id, 'car'),
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor: AppColors.emeraldPrimary,
+                                                    minimumSize: const Size(90, 36),
+                                                  ),
+                                                  child: Text(s.settleCash, style: const TextStyle(fontSize: 12)),
+                                                ),
+                                        ),
                                       ),
-                                      isThreeLine: true,
-                                      trailing: isPaid
-                                          ? StatusPill(label: s.paymentStatus(b.paymentStatus), color: AppColors.success)
-                                          : ElevatedButton(
-                                              onPressed: () => ref
-                                                  .read(managementBookingsProvider.notifier)
-                                                  .settleBooking(b.id, 'bus'),
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor: AppColors.royalBlue,
-                                                minimumSize: const Size(90, 36),
-                                              ),
-                                              child: Text(s.settleCash, style: const TextStyle(fontSize: 12)),
-                                            ),
-                                    ),
-                                  );
-                                },
+                                    );
+                                  }),
+                                ],
                               ),
                             ),
                           ),

@@ -63,7 +63,7 @@ class MonshiBookingsScreen extends ConsumerWidget {
                 data: (data) => TabBarView(
                   children: [
                     _buildBusList(context, ref, data.busBookings, s),
-                    _buildCarList(ref, data.carBookings, s),
+                    _buildCarList(context, ref, data.carBookings, s),
                   ],
                 ),
               ),
@@ -92,6 +92,7 @@ class MonshiBookingsScreen extends ConsumerWidget {
           itemBuilder: (_, i) {
             final b = busBookings[i];
             final isPaid = b.paymentStatus == 'paid';
+            final isCancelled = b.status == 'cancelled';
             return AnimatedEntrance(
               index: i,
               child: AppInteractiveCard(
@@ -102,25 +103,26 @@ class MonshiBookingsScreen extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(b.bookingCode, style: const TextStyle(fontWeight: FontWeight.w900)),
+                        Text(b.bookingCode, style: const TextStyle(fontWeight: FontWeight.w700)),
                         StatusPill(
-                          label: s.paymentStatus(b.paymentStatus),
-                          color: isPaid ? AppColors.success : AppColors.warning,
+                          label: isCancelled ? s.scheduleStatus('cancelled') : s.paymentStatus(b.paymentStatus),
+                          color: isCancelled ? AppColors.error : (isPaid ? AppColors.success : AppColors.warning),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Text(
                       '${b.contactName} (${b.contactPhone}) • ${s.seats}: ${b.seatNumbers.join(', ')}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     Text(
                       '${s.cityName(b.schedule?.route.originCity ?? '')} → ${s.cityName(b.schedule?.route.destinationCity ?? '')} • ${formatPkrUrdu(b.totalPkr, s)}',
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
+                      runSpacing: 6,
                       children: [
                         OutlinedButton.icon(
                           onPressed: () => Navigator.of(context).pushNamed(
@@ -143,20 +145,23 @@ class MonshiBookingsScreen extends ConsumerWidget {
                               },
                             },
                           ),
-                          style: OutlinedButton.styleFrom(minimumSize: const Size(120, 38)),
+                          style: OutlinedButton.styleFrom(minimumSize: const Size(110, 36)),
                           icon: const Icon(Icons.qr_code_2_rounded, size: 17),
                           label: Text(s.t('پرچی / QR', 'Parchi / QR')),
                         ),
-                        if (!isPaid && b.status != 'cancelled')
+                        if (!isPaid && !isCancelled)
                           ElevatedButton.icon(
-                            onPressed: () =>
-                                ref.read(managementBookingsProvider.notifier).settleBooking(b.id, 'bus'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.success,
-                              minimumSize: const Size(130, 38),
-                            ),
+                            onPressed: () => ref.read(managementBookingsProvider.notifier).settleBooking(b.id, 'bus'),
+                            style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, minimumSize: const Size(120, 36)),
                             icon: const Icon(Icons.payments_rounded, size: 17),
                             label: Text(s.settleCash),
+                          ),
+                        if (!isCancelled)
+                          OutlinedButton.icon(
+                            onPressed: () => ref.read(managementBookingsProvider.notifier).cancelBooking(b.id, 'bus'),
+                            style: OutlinedButton.styleFrom(minimumSize: const Size(90, 36)),
+                            icon: const Icon(Icons.cancel_outlined, size: 16, color: AppColors.error),
+                            label: Text(s.cancel, style: const TextStyle(color: AppColors.error)),
                           ),
                       ],
                     ),
@@ -170,7 +175,7 @@ class MonshiBookingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildCarList(WidgetRef ref, List<CarBookingModel> carBookings, dynamic s) {
+  Widget _buildCarList(BuildContext context, WidgetRef ref, List<CarBookingModel> carBookings, dynamic s) {
     if (carBookings.isEmpty) return Center(child: Text(s.noData));
     return RefreshIndicator(
       onRefresh: () => ref.read(managementBookingsProvider.notifier).refresh(),
@@ -183,21 +188,68 @@ class MonshiBookingsScreen extends ConsumerWidget {
           itemBuilder: (_, i) {
             final c = carBookings[i];
             final isPaid = c.paymentStatus == 'paid';
+            final isCancelled = c.status == 'cancelled';
             return AppInteractiveCard(
-              child: ListTile(
-                title: Text('${c.bookingCode} • ${c.car?.name ?? ''}',
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text('${c.pickupLocation} → ${c.destination}\n${formatPkrUrdu(c.totalPkr, s)}'),
-                isThreeLine: true,
-                trailing: isPaid
-                    ? StatusPill(label: s.paymentStatus(c.paymentStatus), color: AppColors.success)
-                    : ElevatedButton(
-                        onPressed: () =>
-                            ref.read(managementBookingsProvider.notifier).settleBooking(c.id, 'car'),
-                        style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.success, minimumSize: const Size(90, 36)),
-                        child: Text(s.settleCash, style: const TextStyle(fontSize: 12)),
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(child: Text('${c.bookingCode} • ${c.car?.name ?? 'Car'}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                      StatusPill(
+                        label: isCancelled ? s.scheduleStatus('cancelled') : s.paymentStatus(c.paymentStatus),
+                        color: isCancelled ? AppColors.error : (isPaid ? AppColors.success : AppColors.warning),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text('${c.pickupLocation} → ${c.destination} • ${formatPkrUrdu(c.totalPkr, s)}'),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).pushNamed(
+                          AppRoutes.bookingConfirmation,
+                          arguments: {
+                            'bookingType': 'car',
+                            'booking': {
+                              'bookingCode': c.bookingCode,
+                              'totalPkr': c.totalPkr,
+                              'status': c.status,
+                              'paymentStatus': c.paymentStatus,
+                              'pickupLocation': c.pickupLocation,
+                              'destination': c.destination,
+                              'withDriver': c.withDriver,
+                              'qrPayload': c.qrPayload.isNotEmpty ? c.qrPayload : c.bookingCode,
+                              'car': {'name': c.car?.name ?? 'Car'},
+                            },
+                          },
+                        ),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(110, 36)),
+                        icon: const Icon(Icons.qr_code_2_rounded, size: 17),
+                        label: Text(s.t('پرچی / QR', 'Parchi / QR')),
+                      ),
+                      if (!isPaid && !isCancelled)
+                        ElevatedButton.icon(
+                          onPressed: () => ref.read(managementBookingsProvider.notifier).settleBooking(c.id, 'car'),
+                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, minimumSize: const Size(120, 36)),
+                          icon: const Icon(Icons.payments_rounded, size: 17),
+                          label: Text(s.settleCash),
+                        ),
+                      if (!isCancelled)
+                        OutlinedButton.icon(
+                          onPressed: () => ref.read(managementBookingsProvider.notifier).cancelBooking(c.id, 'car'),
+                          style: OutlinedButton.styleFrom(minimumSize: const Size(90, 36)),
+                          icon: const Icon(Icons.cancel_outlined, size: 16, color: AppColors.error),
+                          label: Text(s.cancel, style: const TextStyle(color: AppColors.error)),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             );
           },

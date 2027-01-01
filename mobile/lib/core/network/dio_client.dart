@@ -31,11 +31,23 @@ class DioClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          if (isDemoOfflineMode && options.path != '/auth/login' && options.path != '/auth/register') {
-            handler.resolve(demoPreview.handle(options));
+          final isAuthLoginOrReg = options.path == '/auth/login' ||
+              options.path == '/auth/register' ||
+              options.path == '/auth/register-staff' ||
+              options.path.startsWith('/auth/addas/');
+          if (isDemoOfflineMode && !isAuthLoginOrReg) {
+            final res = demoPreview.handle(options);
+            final m = options.method.toUpperCase();
+            if (m == 'POST' || m == 'PUT' || m == 'PATCH' || m == 'DELETE') {
+              await storage.saveDemoStateJson(demoPreview.exportStateJson());
+            }
+            handler.resolve(res);
             return;
           }
           options.baseUrl = await storage.getApiBaseUrl();
+          if (options.extra['demoTimeout'] == true) {
+            options.connectTimeout = const Duration(milliseconds: 900);
+          }
           final token = await storage.getToken();
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';

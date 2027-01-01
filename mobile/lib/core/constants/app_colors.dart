@@ -3,22 +3,29 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const Color primaryNavy = Color(0xFF10243A);
-  static const Color royalBlue = Color(0xFF2563EB);
-  static const Color goldenAccent = Color(0xFFF5B544);
-  static const Color lightBackground = Color(0xFFF7F9FC);
+  // Official Mardan Adda SaaS Palette (Emerald Green & Gold)
+  static const Color emeraldPrimary = Color(0xFF176B45);
+  static const Color forestSecondary = Color(0xFF104B35);
+  static const Color goldAccent = Color(0xFFD6A84F);
+
+  // Preserved theme aliases mapped to the unified Emerald/Forest/Gold design system
+  static const Color primaryNavy = forestSecondary;
+  static const Color royalBlue = emeraldPrimary;
+  static const Color goldenAccent = goldAccent;
+
+  static const Color lightBackground = Color(0xFFF7F9F8);
   static const Color cardWhite = Color(0xFFFFFFFF);
-  static const Color borderLight = Color(0xFFE2E8F0);
-  static const Color textPrimary = Color(0xFF10243A);
-  static const Color textSecondary = Color(0xFF64748B);
+  static const Color borderLight = Color(0xFFDFE6E2);
+  static const Color textPrimary = Color(0xFF202923);
+  static const Color textSecondary = Color(0xFF758078);
 
   // Dark Mode Palette
-  static const Color darkBackground = Color(0xFF0B1623);
-  static const Color darkSurface = Color(0xFF132337);
-  static const Color darkCard = Color(0xFF182C44);
-  static const Color darkBorder = Color(0xFF27405E);
-  static const Color darkTextPrimary = Color(0xFFF1F5F9);
-  static const Color darkTextSecondary = Color(0xFF94A3B8);
+  static const Color darkBackground = Color(0xFF0B1612);
+  static const Color darkSurface = Color(0xFF12211B);
+  static const Color darkCard = Color(0xFF162A22);
+  static const Color darkBorder = Color(0xFF243D32);
+  static const Color darkTextPrimary = Color(0xFFF1F5F3);
+  static const Color darkTextSecondary = Color(0xFF9AA79F);
 
   // Semantic
   static const Color success = Color(0xFF16A34A);
@@ -29,12 +36,12 @@ class AppColors {
   static const LinearGradient navyHeroGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF10243A), Color(0xFF1A3A5C), Color(0xFF2563EB)],
+    colors: [Color(0xFF104B35), Color(0xFF145C3E), Color(0xFF176B45)],
   );
 
   static const LinearGradient goldBadgeGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFF5B544), Color(0xFFE59A1A)],
+    colors: [Color(0xFFD6A84F), Color(0xFFC08E32)],
   );
 }

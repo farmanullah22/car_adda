@@ -18,6 +18,8 @@ class AppStrings {
   // Roles
   String roleLabel(String role) {
     switch (role) {
+      case 'super_admin':
+        return t('سپر ایڈمن', 'Super Admin');
       case 'manager':
       case 'admin':
         return t('منیجر', 'Manager');
@@ -81,7 +83,11 @@ class AppStrings {
       case 'toll':
         return t('ٹول ٹیکس', 'Toll Tax');
       case 'maintenance':
-        return t('مرمت', 'Maintenance');
+        return t('مرمت / سروس', 'Maintenance');
+      case 'repair':
+        return t('ریپئرنگ', 'Repair');
+      case 'parking':
+        return t('پارکنگ فیس', 'Parking');
       case 'food':
         return t('کھانا / چائے', 'Food');
       default:
@@ -230,4 +236,31 @@ class AppStrings {
   String get verifyRoznamcha => t('تصدیق کریں', 'Verify');
   String get settleTrip => t('حساب مکمل کریں', 'Settle Trip');
   String get settled => t('حساب مکمل', 'Settled');
+
+  // Chat & Driver Queue Numbers
+  String get navChat => t('چیٹ / رابطہ', 'Staff Chat');
+  String get chatSubtitle => t('منشی اور ڈرائیور براہِ راست رابطہ', 'Direct Authorized Staff Messaging');
+  String get typeMessageHint => t('پیغام لکھیں...', 'Type a message...');
+  String get send => t('بھیجیں', 'Send');
+  String get assignQueueTitle => t('نمبر / باری لگائیں', 'Assign Queue Number');
+  String get editQueueTitle => t('باری نمبر تبدیل کریں', 'Edit Queue Number');
+  String get myQueueNumber => t('میرا باری نمبر', 'My Queue Number');
+  String get allAddaQueue => t('اڈہ کی مکمل باری لسٹ', 'Full Adda Queue Board');
+  String get offlineShowcaseBadge => t('آف لائن UI ڈیمو فعال ہے', 'Offline UI Showcase Mode');
+
+  // Multi-Adda, Stands, Registration & Vehicle Approvals
+  String get navStands => t('اسٹینڈز', 'Bus Stands');
+  String get navVehicles => t('گاڑیاں', 'Vehicles');
+  String get navRegister => t('عملہ رجسٹریشن', 'Staff Registration');
+  String get addaCodeLabel => t('اڈہ کوڈ (مثلاً MRD-001)', 'Adda Code (e.g. MRD-001)');
+  String get verifyAddaBtn => t('کوڈ چیک کریں', 'Verify Adda');
+  String get selectStandLabel => t('بس اسٹینڈ منتخب کریں', 'Select Bus Stand');
+  String get pendingApprovalTitle => t('منظوری کے منتظر', 'Pending Approvals');
+  String get approvedLabel => t('منظور شدہ', 'Approved');
+  String get pendingLabel => t('زیرِ منظوری', 'Pending');
+  String get rejectedLabel => t('مسترد', 'Rejected');
+  String get myVehicleTitle => t('میری گاڑی', 'My Vehicle');
+  String get uploadPhotoLabel => t('تصویر منتخب کریں', 'Select Photo');
+  String get todayLabel => t('آج', 'Today');
+  String get monthlyLabel => t('ماہانہ', 'Monthly');
 }

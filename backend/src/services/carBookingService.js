@@ -95,7 +95,11 @@ async function createCarBooking({ user, payload }) {
     : `${paymentMethod.toUpperCase()} gateway checkout is required to finalize payment. Live merchant credentials are not configured in this environment.`;
 
   const bookingCode = generateBookingCode('CAR');
+  const resolvedAdda = car.adda || user.adda || null;
+  const resolvedStand = car.stand || user.stand || null;
   const booking = await CarBooking.create({
+    adda: resolvedAdda,
+    stand: resolvedStand,
     bookingCode,
     user: user._id,
     car: car._id,
@@ -124,6 +128,8 @@ async function createCarBooking({ user, payload }) {
   });
 
   const payment = await Payment.create({
+    adda: resolvedAdda,
+    stand: resolvedStand,
     user: user._id,
     bookingModel: 'CarBooking',
     bookingId: booking._id,

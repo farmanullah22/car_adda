@@ -8,6 +8,7 @@ import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/responsive_layout.dart';
 import 'management_providers.dart';
 import 'management_widgets.dart';
+import 'manager_stands_screen.dart';
 
 class ManagerFleetScreen extends ConsumerWidget {
   const ManagerFleetScreen({super.key});
@@ -18,10 +19,16 @@ class ManagerFleetScreen extends ConsumerWidget {
     ManagementFleetData fleet,
   ) async {
     final s = ref.read(stringsProvider);
-    if (fleet.buses.isEmpty || fleet.routes.isEmpty) return;
+    if (fleet.buses.isEmpty || fleet.routes.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.t('پہلے کم از کم ایک بس اور روٹ شامل کریں', 'Add at least one Bus and Route first'))),
+      );
+      return;
+    }
     String busId = fleet.buses.first.id;
     String routeId = fleet.routes.first.id;
     String driverId = fleet.drivers.isNotEmpty ? fleet.drivers.first.id : '';
+    String standId = fleet.stands.isNotEmpty ? fleet.stands.first.id : '';
     final priceCtrl = TextEditingController(text: '1200');
     final commCtrl = TextEditingController(text: '300');
 
@@ -34,6 +41,17 @@ class ManagerFleetScreen extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (fleet.stands.isNotEmpty) ...[
+                  DropdownButtonFormField<String>(
+                    initialValue: standId,
+                    decoration: InputDecoration(labelText: s.selectStandLabel),
+                    items: fleet.stands
+                        .map((st) => DropdownMenuItem(value: st.id, child: Text('${st.name} (${st.code})')))
+                        .toList(),
+                    onChanged: (v) => setS(() => standId = v ?? standId),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 DropdownButtonFormField<String>(
                   initialValue: routeId,
                   decoration: InputDecoration(labelText: s.t('روٹ', 'Route')),
@@ -48,7 +66,7 @@ class ManagerFleetScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: busId,
-                  decoration: InputDecoration(labelText: s.t('بس / کوچ', 'Bus / Coach')),
+                  decoration: InputDecoration(labelText: s.t('بس / کوچ', 'Bus / Vehicle')),
                   items: fleet.buses
                       .map((b) => DropdownMenuItem(value: b.id, child: Text('${b.name} (${b.registrationNumber})')))
                       .toList(),
@@ -88,6 +106,7 @@ class ManagerFleetScreen extends ConsumerWidget {
                   await ref.read(managementSchedulesProvider.notifier).createSchedule({
                     'busId': busId,
                     'routeId': routeId,
+                    if (standId.isNotEmpty) 'standId': standId,
                     'driverId': driverId.isEmpty ? null : driverId,
                     'basePricePkr': int.tryParse(priceCtrl.text) ?? 1200,
                     'addaCommissionPkr': int.tryParse(commCtrl.text) ?? 300,
@@ -112,43 +131,52 @@ class ManagerFleetScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showAddBusDialog(BuildContext context, WidgetRef ref) async {
+  Future<void> _showAddBusDialog(BuildContext context, WidgetRef ref, List<StandModel> stands) async {
     final s = ref.read(stringsProvider);
     final nameCtrl = TextEditingController();
     final regCtrl = TextEditingController();
     final seatsCtrl = TextEditingController(text: '30');
     String busType = 'Standard';
+    String standId = stands.isNotEmpty ? stands.first.id : '';
 
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text(s.t('نئی بس / کوچ شامل کریں', 'Add Bus / Coach')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: nameCtrl, decoration: InputDecoration(labelText: s.t('گاڑی کا نام', 'Vehicle Name'))),
-              const SizedBox(height: 10),
-              TextField(controller: regCtrl, decoration: InputDecoration(labelText: s.t('نمبر پلیٹ', 'Registration #'))),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: busType,
-                decoration: InputDecoration(labelText: s.t('قسم', 'Type')),
-                items: const [
-                  DropdownMenuItem(value: 'Standard', child: Text('Standard / Hiace')),
-                  DropdownMenuItem(value: 'Executive', child: Text('Executive')),
-                  DropdownMenuItem(value: 'Luxury', child: Text('Luxury')),
-                  DropdownMenuItem(value: 'Sleeper', child: Text('Sleeper')),
+          title: Text(s.t('نئی بس / گاڑی شامل کریں', 'Add Vehicle / Coach')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (stands.isNotEmpty) ...[
+                  DropdownButtonFormField<String>(
+                    initialValue: standId,
+                    decoration: InputDecoration(labelText: s.selectStandLabel),
+                    items: stands.map((st) => DropdownMenuItem(value: st.id, child: Text('${st.name} (${st.code})'))).toList(),
+                    onChanged: (v) => setS(() => standId = v ?? standId),
+                  ),
+                  const SizedBox(height: 10),
                 ],
-                onChanged: (v) => setS(() => busType = v ?? 'Standard'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: seatsCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: s.t('کل سیٹیں', 'Total Seats')),
-              ),
-            ],
+                TextField(controller: nameCtrl, decoration: InputDecoration(labelText: s.t('گاڑی کا نام', 'Vehicle Name'))),
+                const SizedBox(height: 10),
+                TextField(controller: regCtrl, decoration: InputDecoration(labelText: s.t('نمبر پلیٹ', 'Registration #'))),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: busType,
+                  decoration: InputDecoration(labelText: s.t('قسم', 'Category')),
+                  items: const ['Standard', 'Executive', 'Luxury', 'Sleeper', 'Hiace', 'Van', 'Coaster']
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged: (v) => setS(() => busType = v ?? 'Standard'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: seatsCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: s.t('کل سیٹیں', 'Total Seats')),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.cancel)),
@@ -159,16 +187,131 @@ class ManagerFleetScreen extends ConsumerWidget {
                     'name': nameCtrl.text,
                     'registrationNumber': regCtrl.text,
                     'busType': busType,
+                    if (standId.isNotEmpty) 'standId': standId,
                     'totalSeats': int.tryParse(seatsCtrl.text) ?? 30,
                   });
                   if (ctx.mounted) Navigator.of(ctx).pop();
                 } catch (e) {
                   if (ctx.mounted) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
-                      SnackBar(
-                        content: Text(ref.read(dioClientProvider).parseError(e).message),
-                        backgroundColor: AppColors.error,
-                      ),
+                      SnackBar(content: Text(ref.read(dioClientProvider).parseError(e).message), backgroundColor: AppColors.error),
+                    );
+                  }
+                }
+              },
+              child: Text(s.save),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showAddRouteDialog(BuildContext context, WidgetRef ref, List<StandModel> stands) async {
+    final s = ref.read(stringsProvider);
+    final originCtrl = TextEditingController(text: 'Mardan');
+    final destCtrl = TextEditingController();
+    final distCtrl = TextEditingController(text: '120');
+    final durCtrl = TextEditingController(text: '110');
+    String standId = stands.isNotEmpty ? stands.first.id : '';
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('نیا روٹ شامل کریں', 'Add Route')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: originCtrl, decoration: InputDecoration(labelText: s.fromCity)),
+              const SizedBox(height: 10),
+              TextField(controller: destCtrl, decoration: InputDecoration(labelText: s.toCity)),
+              const SizedBox(height: 10),
+              TextField(controller: distCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: s.t('فاصلہ (کلومیٹر)', 'Distance (km)'))),
+              const SizedBox(height: 10),
+              TextField(controller: durCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: s.t('دورانیہ (منٹ)', 'Duration (min)'))),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.cancel)),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                await ref.read(managementFleetProvider.notifier).createRoute({
+                  'originCity': originCtrl.text.trim(),
+                  'destinationCity': destCtrl.text.trim(),
+                  if (standId.isNotEmpty) 'standId': standId,
+                  'distanceKm': int.tryParse(distCtrl.text) ?? 90,
+                  'estimatedDurationMinutes': int.tryParse(durCtrl.text) ?? 90,
+                });
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              } catch (e) {
+                if (ctx.mounted) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    SnackBar(content: Text(ref.read(dioClientProvider).parseError(e).message), backgroundColor: AppColors.error),
+                  );
+                }
+              }
+            },
+            child: Text(s.save),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showAddCarDialog(BuildContext context, WidgetRef ref, List<StandModel> stands) async {
+    final s = ref.read(stringsProvider);
+    final nameCtrl = TextEditingController();
+    final regCtrl = TextEditingController();
+    final priceCtrl = TextEditingController(text: '7500');
+    String category = 'Sedan';
+    String standId = stands.isNotEmpty ? stands.first.id : '';
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: Text(s.t('نئی کار / وین شامل کریں', 'Add Car / Cab')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(controller: nameCtrl, decoration: InputDecoration(labelText: s.t('کار کا نام', 'Car Name (e.g. Corolla GLi)'))),
+                const SizedBox(height: 10),
+                TextField(controller: regCtrl, decoration: InputDecoration(labelText: s.t('نمبر پلیٹ', 'Plate #'))),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: category,
+                  decoration: InputDecoration(labelText: s.t('کیٹیگری', 'Category')),
+                  items: const ['Economy', 'Sedan', 'SUV', 'Luxury', 'Family']
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged: (v) => setS(() => category = v ?? 'Sedan'),
+                ),
+                const SizedBox(height: 10),
+                TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: s.t('یومیہ کرایہ (روپے)', 'Daily Rate (PKR)'))),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.cancel)),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await ref.read(managementFleetProvider.notifier).createCar({
+                    'name': nameCtrl.text.trim(),
+                    'registrationNumber': regCtrl.text.trim(),
+                    'category': category,
+                    if (standId.isNotEmpty) 'standId': standId,
+                    'pricePerDayPkr': int.tryParse(priceCtrl.text) ?? 7500,
+                  });
+                  if (ctx.mounted) Navigator.of(ctx).pop();
+                } catch (e) {
+                  if (ctx.mounted) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      SnackBar(content: Text(ref.read(dioClientProvider).parseError(e).message), backgroundColor: AppColors.error),
                     );
                   }
                 }
@@ -186,28 +329,42 @@ class ManagerFleetScreen extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final schedulesAsync = ref.watch(managementSchedulesProvider);
     final fleetAsync = ref.watch(managementFleetProvider);
+    final vehiclesAsync = ref.watch(vehiclesProvider);
+    final standsAsync = ref.watch(standsProvider);
     final filter = ref.watch(scheduleFilterProvider);
 
     final schedulesCount = schedulesAsync.valueOrNull?.length ?? 0;
-    final busesCount = fleetAsync.valueOrNull?.buses.length ?? 0;
+    final vehiclesList = vehiclesAsync.valueOrNull ?? const <BusModel>[];
+    final standsCount = standsAsync.valueOrNull?.length ?? 0;
     final routesCount = fleetAsync.valueOrNull?.routes.length ?? 0;
     final carsCount = fleetAsync.valueOrNull?.cars.length ?? 0;
+    final standsList = fleetAsync.valueOrNull?.stands ?? const <StandModel>[];
 
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.navFleet),
           actions: [
-            TextButton.icon(
-              onPressed: () => _showAddBusDialog(context, ref),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(s.t('نئی بس', 'Add Bus')),
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.add_circle_outline_rounded),
+              onSelected: (v) {
+                if (v == 'bus') _showAddBusDialog(context, ref, standsList);
+                if (v == 'route') _showAddRouteDialog(context, ref, standsList);
+                if (v == 'car') _showAddCarDialog(context, ref, standsList);
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'bus', child: Text(s.t('نئی بس / گاڑی', 'Add Bus / Vehicle'))),
+                PopupMenuItem(value: 'route', child: Text(s.t('نیا روٹ', 'Add Route'))),
+                PopupMenuItem(value: 'car', child: Text(s.t('نئی کار / وین', 'Add Car'))),
+              ],
             ),
             IconButton(
               onPressed: () {
                 ref.read(managementSchedulesProvider.notifier).refresh();
                 ref.read(managementFleetProvider.notifier).refresh();
+                ref.read(vehiclesProvider.notifier).refresh();
+                ref.read(standsProvider.notifier).refresh();
               },
               icon: const Icon(Icons.refresh_rounded),
             ),
@@ -216,7 +373,8 @@ class ManagerFleetScreen extends ConsumerWidget {
             isScrollable: true,
             tabs: [
               Tab(text: '${s.t('شیڈول / باری', 'Schedules')} ($schedulesCount)'),
-              Tab(text: '${s.t('بسیں / کوچ', 'Buses')} ($busesCount)'),
+              Tab(text: '${s.navVehicles} (${vehiclesList.length})'),
+              Tab(text: '${s.navStands} ($standsCount)'),
               Tab(text: '${s.t('روٹس', 'Routes')} ($routesCount)'),
               Tab(text: '${s.t('کاریں / وین', 'Cars')} ($carsCount)'),
             ],
@@ -287,7 +445,7 @@ class ManagerFleetScreen extends ConsumerWidget {
                                               Expanded(
                                                 child: Text(
                                                   '#${sch.queueNumber} • ${s.cityName(sch.route.originCity)} → ${s.cityName(sch.route.destinationCity)}',
-                                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                                                 ),
                                               ),
                                               StatusPill(
@@ -300,7 +458,7 @@ class ManagerFleetScreen extends ConsumerWidget {
                                           Text('${sch.bus.name} (${sch.bus.registrationNumber}) • ${AppFormatters.dateTime(sch.departureTime)}'),
                                           Text(
                                             '${s.t('ڈرائیور', 'Driver')}: ${sch.driverName.isEmpty ? s.t('مقرر نہیں', 'Unassigned') : sch.driverName} • ${s.booked}: ${sch.bookedSeats}/${sch.totalSeats}',
-                                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                            style: Theme.of(context).textTheme.bodySmall,
                                           ),
                                           const SizedBox(height: 10),
                                           Wrap(
@@ -309,13 +467,10 @@ class ManagerFleetScreen extends ConsumerWidget {
                                             children: [
                                               for (final st in ['boarding', 'departed', 'completed', 'cancelled'])
                                                 ActionChip(
-                                                  label: Text(s.scheduleStatus(st),
-                                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                                                  label: Text(s.scheduleStatus(st), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
                                                   onPressed: sch.status == st
                                                       ? null
-                                                      : () => ref
-                                                          .read(managementSchedulesProvider.notifier)
-                                                          .updateStatus(sch.id, st),
+                                                      : () => ref.read(managementSchedulesProvider.notifier).updateStatus(sch.id, st),
                                                 ),
                                             ],
                                           ),
@@ -331,14 +486,15 @@ class ManagerFleetScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            fleetAsync.when(
+            vehiclesAsync.when(
               loading: () => const ManagementLoadingView(maxWidth: 960, count: 4),
               error: (err, _) => ErrorStateView(
                 message: ref.read(dioClientProvider).parseError(err).message,
-                onRetry: () => ref.read(managementFleetProvider.notifier).refresh(),
+                onRetry: () => ref.read(vehiclesProvider.notifier).refresh(),
               ),
-              data: (fleet) => _buildBusesTab(fleet.buses, s),
+              data: (vehicles) => _buildVehiclesTab(context, ref, vehicles, s),
             ),
+            const ManagerStandsView(),
             fleetAsync.when(
               loading: () => const ManagementLoadingView(maxWidth: 960, count: 4),
               error: (err, _) => ErrorStateView(
@@ -361,23 +517,67 @@ class ManagerFleetScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBusesTab(List<BusModel> buses, dynamic s) {
+  Widget _buildVehiclesTab(BuildContext context, WidgetRef ref, List<BusModel> vehicles, dynamic s) {
     return ResponsiveCenter(
       maxWidth: 960,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-        itemCount: buses.length,
+        itemCount: vehicles.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) {
-          final b = buses[i];
+          final b = vehicles[i];
+          final isPending = b.approvalStatus == 'pending';
           return AppInteractiveCard(
-            child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: AppColors.primaryNavy,
-                child: Icon(Icons.directions_bus_rounded, color: AppColors.goldenAccent),
-              ),
-              title: Text(b.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('${b.registrationNumber} • ${b.busType} • ${b.totalSeats} ${s.seats}'),
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const CircleAvatar(
+                    backgroundColor: AppColors.primaryNavy,
+                    child: Icon(Icons.directions_bus_rounded, color: AppColors.goldenAccent),
+                  ),
+                  title: Text(b.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(
+                    '${b.registrationNumber} • ${b.busType} • ${b.totalSeats} ${s.seats}'
+                    '${b.standName.isNotEmpty ? '\n${b.standName}' : ''}'
+                    '${b.ownerDriverName.isNotEmpty ? ' • ${b.ownerDriverName}' : ''}',
+                  ),
+                  trailing: StatusPill(
+                    label: b.approvalStatus == 'approved'
+                        ? s.approvedLabel
+                        : b.approvalStatus == 'rejected'
+                            ? s.rejectedLabel
+                            : s.pendingLabel,
+                    color: b.approvalStatus == 'approved'
+                        ? AppColors.success
+                        : b.approvalStatus == 'rejected'
+                            ? AppColors.error
+                            : AppColors.warning,
+                  ),
+                ),
+                if (isPending) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () => ref.read(vehiclesProvider.notifier).updateApproval(b.id, 'approved'),
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, minimumSize: const Size(110, 36)),
+                        icon: const Icon(Icons.check_rounded, size: 16),
+                        label: Text(s.approve),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => ref.read(vehiclesProvider.notifier).updateApproval(b.id, 'rejected'),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(100, 36)),
+                        icon: const Icon(Icons.close_rounded, size: 16, color: AppColors.error),
+                        label: Text(s.reject, style: const TextStyle(color: AppColors.error)),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
           );
         },
@@ -397,11 +597,11 @@ class ManagerFleetScreen extends ConsumerWidget {
           return AppInteractiveCard(
             child: ListTile(
               leading: const CircleAvatar(
-                backgroundColor: AppColors.royalBlue,
+                backgroundColor: AppColors.emeraldPrimary,
                 child: Icon(Icons.alt_route_rounded, color: Colors.white),
               ),
               title: Text('${s.cityName(r.originCity)} → ${s.cityName(r.destinationCity)}',
-                  style: const TextStyle(fontWeight: FontWeight.w800)),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${r.distanceKm} km • ${AppFormatters.durationFromMinutes(r.estimatedDurationMinutes)}'),
             ),
           );
@@ -422,10 +622,10 @@ class ManagerFleetScreen extends ConsumerWidget {
           return AppInteractiveCard(
             child: ListTile(
               leading: const CircleAvatar(
-                backgroundColor: Color(0xFF0F766E),
-                child: Icon(Icons.directions_car_rounded, color: Colors.white),
+                backgroundColor: AppColors.forestSecondary,
+                child: Icon(Icons.directions_car_rounded, color: AppColors.goldAccent),
               ),
-              title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+              title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${c.registrationNumber} • ${s.cityName(c.city)} • ${formatPkrUrdu(c.pricePerDayPkr, s)}/day'),
             ),
           );
